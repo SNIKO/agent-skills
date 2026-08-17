@@ -29,6 +29,13 @@ Use repository rules and `repo_profile` from `shared-context.md`. If security is
 - Generic input validation advice without a concrete exploit path.
 </what_not_to_flag>
 
+<realism_gate>
+Classify how an attacker reaches this, not how likely a benign user is to hit it:
+- **Reachable**: the changed code sits on a real trust boundary and an attacker with the access level this component is actually exposed to (network caller, authenticated user, uploaded file, config writer, etc.) can trigger it. Flag it regardless of fix cost and regardless of the file's importance tier — obscurity and low traffic are not mitigations, and unmonitored, rarely-reviewed code is often exactly where a vulnerability survives longest.
+- **Theoretical**: needs privileges, network position, or preconditions the change does not grant and the component does not expose. Drop it, no matter how easy the fix looks.
+Fix cost and `manifest.tsv`'s importance tier never gate a genuinely exploitable finding here — that judgment belongs to whoever triages the fix, not to this review.
+</realism_gate>
+
 <severity_guidance>
 - **Blocking**: Exploitable vulnerability, authz/authn bypass, secret leak, remote code execution, or severe data exposure.
 - **Warning**: Realistic security weakness with plausible exploit path or sensitive data risk.

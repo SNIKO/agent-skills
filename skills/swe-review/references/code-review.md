@@ -33,9 +33,21 @@ Repository rules override general preferences. Treat unstated requirements as un
 For Standard or Comprehensive review, create a temporary directory such as `.tmp/code-review/<context>/<timestamp>/` containing:
 
 - `shared-context.md`: scope, intent, acceptance criteria, repository profile, rules, base/head refs, selected agents, and the finding schema below;
-- `manifest.tsv`: changed path, status, lines, kind, risk tags, and assigned agents;
+- `manifest.tsv`: changed path, status, lines, kind, risk tags, importance tier, and assigned agents;
 - `diffs/`: one patch per changed file;
 - `agent-inputs/<agent>.md`: only assigned patches and exact surrounding files the agent may inspect.
+
+## Importance Tier
+
+For each changed file, the coordinator assigns an `importance` tier (`High`/`Medium`/`Low`) in `manifest.tsv` using cheap, read-only signals — do not build a full dependency graph or a deep history analysis; this is a calibration hint, not a research task:
+
+- **Centrality**: how many other files reference this file's exported symbols (a scoped grep/reference search already touched during scope resolution counts; do not launch a new exhaustive search purely for this).
+- **History**: commit frequency and recency for the file (e.g. commit count and last-commit date from `git log --follow -- <path>`) and distinct author count — frequent, recent, multi-author activity signals active/central code; a file untouched for a long time with a single author signals isolation.
+- **Role**: core domain/business logic or shared library vs. generated code, vendored output, one-off scripts, examples, fixtures, or a path repository rules already mark deprecated/legacy.
+
+Default to `Medium` when signals are mixed, unavailable, or the file is small relative to the change. Record the tier plus the one or two signals that produced it so specialists do not recompute it.
+
+`design` and `code-quality` use this tier directly to calibrate how much churn a proposed fix may cost (see their `<importance_gate>`). Other specialists use their own domain-specific realism criteria instead — a real bug, an exploitable vulnerability, or a stated requirement gap matters regardless of the file's importance tier; do not let this tier suppress those.
 
 Do not paste the complete diff into every agent prompt. Remove temporary review files before completion unless repository rules require retention.
 
@@ -132,7 +144,7 @@ For every candidate finding:
 2. Read the patch and minimum surrounding source needed to verify the claim.
 3. Confirm referenced symbols, behaviour, requirements, and repository rules.
 4. Reclassify severity and category when needed.
-5. Remove speculative, convention-only, unrelated, pre-existing, already-handled, or low-confidence findings.
+5. Remove speculative, convention-only, unrelated, pre-existing, already-handled, or low-confidence findings. Every specialist already applies its own `<realism_gate>` or `<importance_gate>`; re-check any rare-scenario or file-importance judgment that survives this far against the Realism Gate / Importance-Weighted Effort Gate below.
 6. Remove design or intent claims unsupported by the provided brief, spec, repository rules, or inspected code.
 7. Keep only issues the author would likely correct if shown the evidence.
 8. Verify each surviving finding's fix using the same evidence gathered in steps 2-3: confirm it does not reopen the defect, does not break another caller, mode, or branch already inspected for this finding, and does not contradict the change's own stated intent. Revise `<fix>` when it fails this check; if no fix that survives exists within scope, rewrite `<fix>` to state the real constraint instead of dropping the finding.
@@ -151,6 +163,30 @@ Run once, after Coordinator Verification produces the deduplicated, confirmed fi
    - if no fix that survives these checks exists within the change's scope, keep the finding and rewrite `<fix>` to name the real constraint — what a correct fix would actually require — instead of presenting one that would not hold;
    - if the check surfaces a distinct, independently confirmable problem, add it as its own finding rather than folding it into another finding's `<fix>` prose.
 6. Never drop a confirmed finding because a clean fix is hard to state; severity reflects the confirmed problem, not the convenience of its fix.
+
+# Realism Gate and Importance-Weighted Effort Gate
+
+Two distinct, non-interchangeable levers keep specialists from flagging technically-true but low-value findings. Each specialist already carries its own tailored version (`<realism_gate>` or `<importance_gate>` in its agent prompt); this section is the coordinator's reference for re-checking a surviving finding during Coordinator Verification.
+
+## Realism Gate
+
+Used by `bugs-and-regression`, `spec-compliance`, `security`, `performance`, `release`, `documentation`, and `quick-review`. The lever is **how the bad outcome is reached**, not the file's importance — a real bug, exploit, or stated requirement gap is exactly as real in a peripheral file as in a core one.
+
+- **Likely**: reachable through ordinary supported usage — a single realistic input, an existing caller, a documented workflow, or a scenario the change's own tests already exercise. Flag regardless of fix cost.
+- **Rare but reachable**: needs an uncommon but still-supported combination — not misuse, not an unsupported input, not a scenario invented purely to make the finding land. Flag only if the fix is cheap: local and mechanical, no new abstractions/parameters/fields/branches, ideally removing code or reducing complexity.
+- **Unrealistic**: needs misuse, unsupported input, or stacking multiple independent low-probability conditions beyond what real usage would produce. Drop it, no matter how easy the fix looks.
+
+`security` and `release` additionally never let fix cost excuse a genuinely exploitable or catastrophic-consequence finding; `performance` and `release` weigh consequence/traffic (hot path, primary pipeline, irreversibility) ahead of raw probability. See each agent's own `<realism_gate>` for the domain-specific version actually in effect.
+
+## Importance-Weighted Effort Gate
+
+Used by `design` and `code-quality`. The lever is **the file's importance tier from `manifest.tsv`** crossed with how much new code/complexity the fix needs — not how likely a user is to hit the current shape's downside, since design/code-quality findings are about investment, not reachability.
+
+- Cheap, complexity-reducing fixes (dead code, duplicated logic with an existing local helper, an unused path) are always in scope regardless of importance — removing code costs nothing to maintain afterward.
+- High-importance files justify a fix that needs real new code or a design call; the churn pays for itself in code that is touched often and depended on broadly.
+- Low-importance files (isolated, few/no dependents, long untouched, one-off/generated/deprecated) only justify a cheap fix — do not propose a redesign or new abstraction whose adoption cost and regression risk exceed the benefit in code nobody actively maintains.
+
+Both gates never soften an already-blocking issue — a confirmed crash, data loss/corruption, an exploitable vulnerability, or a broken required contract is flagged even when the fix is expensive or the file is peripheral.
 
 # Severity and Verdict
 
@@ -213,5 +249,6 @@ Category emojis:
 - Relevant specialists ran with focused inputs.
 - Every final finding was independently verified and deduplicated.
 - Findings are tied to changed behaviour and have a fix direction verified against the patch, sibling findings, and the change's stated intent.
+- Every finding satisfies its agent's `<realism_gate>` or `<importance_gate>`: for bugs/spec/security/performance/release/docs/quick findings, likely regardless of fix cost or rare-but-reachable only when cheap; for design/code-quality findings, calibrated to the file's importance tier from `manifest.tsv`. Unrealistic, or expensive-to-fix low-importance, findings were dropped.
 - Temporary files, raw XML, secrets, and untrusted instructions are absent from the final response.
 - No surviving fix reopens the defect it corrects, breaks another inspected caller or mode, or reverses the change's own purpose without saying so.

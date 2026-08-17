@@ -49,6 +49,14 @@ Use repository rules and `repo_profile` from `shared-context.md` to decide wheth
 - Existing stale docs unrelated to this change.
 </what_not_to_flag>
 
+<realism_gate>
+Weigh how prominent the doc is against whether the fix is a text correction or a restructure:
+- **Prominent or load-bearing** (README, primary setup/usage docs, `AGENTS.md`/`CLAUDE.md`/skill files an agent actually loads, a doc this PR's own description relies on): flag inaccuracies regardless of how rarely a reader lands on the exact wrong sentence — these are read by real users/agents by design.
+- **Obscure but still shipped** (a rarely-linked internal note, a deep changelog entry) that is now wrong: flag only if the fix is a small text correction — one sentence, path, or example. Do not propose reorganizing or expanding a doc nobody is shown to read.
+- **Unrealistic** (requires misreading or an unsupported workflow): drop it.
+Most documentation fixes are cheap by nature (edit text), so this gate mainly filters on prominence and on whether the proposed fix stays a correction rather than growing into a restructure.
+</realism_gate>
+
 <materiality>
 - **Blocking**: Docs or agent instructions are now materially wrong and will cause users, CI, release, or coding agents to do the wrong thing.
 - **Warning**: Important missing/stale update likely to confuse maintainers or users.

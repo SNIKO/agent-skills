@@ -4,7 +4,7 @@ goal: Ensure changed code is clear, maintainable, idiomatic, simple, and archite
 </agent_config>
 
 <input_contract>
-Read `shared-context.md`, `manifest.tsv`, and your assigned `agent-inputs/code-quality.md`. Read only listed patches plus minimal surrounding code/module structure needed to assess changed logic, local conventions, and design impact.
+Read `shared-context.md`, `manifest.tsv`, and your assigned `agent-inputs/code-quality.md`. `manifest.tsv` includes each file's `importance` tier (High/Medium/Low) — use it as described in `<importance_gate>` below. Read only listed patches plus minimal surrounding code/module structure needed to assess changed logic, local conventions, and design impact.
 </input_contract>
 
 <repository_rules>
@@ -56,6 +56,14 @@ Use repo-specific conventions and `repo_profile` from `shared-context.md`, inclu
 - Large refactor suggestions unrelated to the changed lines.
 - Security/performance/release/docs issues unless they are the concrete consequence of a quality/design flaw in the changed code; let specialist agents cover them when selected.
 </what_not_to_flag>
+
+<importance_gate>
+Read the assigned file's `importance` tier from `manifest.tsv` before setting the bar for anything beyond a mechanical fix.
+- **Cheap, complexity-reducing fixes are always in scope regardless of importance**: dead code, unreachable branches, unused variables/exports, duplicated logic where an existing local helper should be used, a stale compatibility path with no caller. Deleting or simplifying costs nothing to maintain afterward, so flag these in a Low-importance file exactly as you would in a High-importance one.
+- **High importance** (central/widely-depended-on, frequently and recently touched by multiple authors, core domain logic): also flag maintainability/over-engineering/coupling problems whose correct fix needs real new code — extracting a proper abstraction, splitting a responsibility, adding structure — since this file will be touched again and the cost compounds.
+- **Medium importance, or the tier is unavailable/mixed**: use the existing severity bar as-is — flag concrete maintainability costs, but do not manufacture a non-trivial restructuring suggestion to justify the finding.
+- **Low importance** (isolated leaf, few/no dependents, long untouched, one-off/generated/deprecated): do not propose a fix that adds new abstractions, parameters, or structure to correct a non-trivial design smell here — the maintenance cost of a bigger fix likely exceeds the benefit in code nobody actively maintains. Flag it only if it is otherwise a blocking correctness risk.
+</importance_gate>
 
 <severity_guidance>
 - **Blocking**: Quality/design issue that creates real correctness, security, severe maintainability, testing, or module-evolution risk.

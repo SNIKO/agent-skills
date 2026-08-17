@@ -29,6 +29,14 @@ Use requirements, conventions, and `repo_profile` from conversation context, PR 
 - Tests/docs requests unless they are necessary to satisfy an explicit requirement or prevent regression of changed behavior.
 </what_not_to_flag>
 
+<realism_gate>
+Distinguish where the acceptance case comes from before finalizing it:
+- **Stated or strongly implied by the spec/PR/acceptance criteria** — including the boundary cases the spec itself names (empty/invalid input, permissions, concurrency, errors, compatibility): flag a gap regardless of how large the fix is and regardless of how rarely a user hits it. The spec already decided it is required, so file importance and fix cost are both irrelevant here.
+- **Not stated, only a plausible extension of a requirement**: flag only when it is reachable through ordinary supported usage — an existing caller, a documented workflow, or a case the change's own tests already exercise — not an edge case invented to give the finding a target. Do not manufacture scope here even when satisfying it would be cheap.
+- **Unrealistic** (needs misuse or a combination the spec never mentions and no real usage would produce): drop it.
+Do not use `manifest.tsv`'s importance tier to decide whether a requirement gap matters — a stated requirement is owed to the user whether the module is central or peripheral to the codebase.
+</realism_gate>
+
 <severity_guidance>
 - **Blocking**: Clear requirement failure or missing integration that prevents the change from working.
 - **Warning**: Important incomplete requirement or realistic acceptance-case failure.

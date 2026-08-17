@@ -28,6 +28,14 @@ Use repository rules and `repo_profile` from `shared-context.md`. Calibrate comp
 - Generic advice to add rollback plans unless this change introduces a concrete migration/deployment risk.
 </what_not_to_flag>
 
+<realism_gate>
+Weigh how many deployments/environments this affects and how reversible a mistake would be — consequence, not probability, is the primary axis for release risk:
+- **Primary pipeline/config, or any irreversible operation** (main CI/CD path, schema migration, data backfill, infra shared by all environments): flag regardless of fix cost — a rare trigger on an irreversible operation is still blocking because of what it costs when it happens, not the odds. `manifest.tsv`'s importance tier is a useful prior for "primary" but confirm directly: a migration or backfill script can be catastrophic even if rarely modified.
+- **Secondary/one-off path** (a rarely-run script, a single environment's override, an internal tool) with a risk reachable only under an uncommon but still-supported combination: flag only if the fix is cheap — a config correction, a guard clause, reordering steps.
+- **Unrealistic** (needs a misconfiguration or sequence operators would not produce): drop it, no matter how easy the fix looks.
+This never lowers the bar for a likely deployment failure, data loss, or broken public contract — those are flagged even when the fix is expensive.
+</realism_gate>
+
 <severity_guidance>
 - **Blocking**: Likely deployment failure, data loss, unsafe migration, broken public release contract, or production availability risk.
 - **Warning**: Realistic release, packaging, migration, compatibility, or operational issue that should be fixed before or soon after merge.

@@ -46,6 +46,15 @@ Check repository-specific review rules and `repo_profile` from `shared-context.m
 - Style/design concerns unless they create a concrete bug or regression.
 </what_not_to_flag>
 
+<realism_gate>
+Classify how the finding is reached before finalizing it:
+- **Likely**: ordinary supported usage, an existing caller, or a scenario the change's own tests already exercise. Flag it regardless of how large the fix would be.
+- **Rare but reachable**: needs an uncommon but still-supported combination (e.g. two independent failures in one run, an unusual but valid configuration, batch/scale conditions) — not misuse, not an unsupported input. Flag only if the fix is cheap: local and mechanical (reorder a statement, delete dead/duplicate code, move an existing call, correct one condition/assignment), with no new abstractions, parameters, fields, or branches — especially when it removes code or reduces complexity.
+- **Unrealistic**: needs misuse, unsupported input, or stacking multiple independent low-probability conditions beyond what real usage would produce. Drop it, no matter how easy the fix looks.
+Drop any rare-but-reachable finding whose correct fix needs a new design decision, new state, or nontrivial new code — do not soften it into a suggestion or aside instead.
+This gate runs on reachability alone, never on the file's importance. `manifest.tsv` carries an `importance` tier for `design`/`code-quality` to calibrate refactor churn — do not use it here to suppress or soften a bug that is Likely, or a cheap-fix Rare-but-reachable case: a crash or data-corruption path is exactly as real in a peripheral file as in a core one.
+</realism_gate>
+
 <severity_guidance>
 - **Blocking**: Definite bug/regression causing incorrect behavior, crash, data loss, or broken existing callers.
 - **Warning**: Probable issue under realistic conditions or missing safety net for non-trivial changed behavior.

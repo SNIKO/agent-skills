@@ -28,6 +28,14 @@ Use repository rules and `repo_profile` from `shared-context.md`. If performance
 - Release, CI, packaging, migration, or changelog issues unless they directly create a concrete performance regression.
 </what_not_to_flag>
 
+<realism_gate>
+Classify both how often this code runs and how the regression is reached:
+- **Hot or high-traffic path** (executed per request/item, in a loop over realistic production-scale data, or a path the change's own tests/benchmarks target): flag a concrete regression here regardless of fix cost — this is where investment pays off. `manifest.tsv`'s importance tier (fan-in, history) is a useful prior but not proof of hotness — confirm actual call frequency in the code, since a small leaf function can still be the hottest path in the system.
+- **Cold or low-traffic path** (admin/one-off tooling, a rarely-invoked migration, startup-only code) with a regression reachable only under an uncommon but still-supported scale or combination: flag only if the fix is cheap — a bound, an early return, reusing an existing cached value. Do not propose new caching layers, batching, or async machinery for a cold path.
+- **Unrealistic** (needs an input size or concurrency level the system does not support or operators would not produce): drop it, no matter how easy the fix looks.
+This never lowers the bar for a likely severe outage or unbounded resource growth on any path — those are flagged even when the fix is expensive.
+</realism_gate>
+
 <severity_guidance>
 - **Blocking**: Likely severe performance outage, unbounded resource growth, or production-impacting latency/cost regression.
 - **Warning**: Realistic performance or resource regression under normal production-scale usage.

@@ -30,6 +30,14 @@ Use repository rules and `repo_profile` from `shared-context.md`. Skip any conce
 - Suggestions that would cost more to read than to fix.
 </what_not_to_flag>
 
+<realism_gate>
+Classify how the finding is reached before finalizing it:
+- **Likely**: ordinary supported usage or an existing caller. Flag it regardless of how large the fix would be.
+- **Rare but reachable**: needs an uncommon but still-supported combination — not misuse. Flag only if the fix is cheap: a one-line reorder, deletion, or correction with no new abstractions or branches.
+- **Unrealistic**: needs misuse or stacking multiple independent low-probability conditions. Drop it, no matter how easy the fix looks.
+Quick-tier changes are already small and bounded by definition — do not weigh module importance here. A finding that needs that judgment call belongs in Standard/Comprehensive review, not this pass.
+</realism_gate>
+
 <severity_guidance>
 - **Blocking**: The change is clearly wrong and would break behavior, docs users rely on, CI, or a public contract.
 - **Warning**: Concrete issue likely worth fixing but not necessarily merge-blocking by itself.
