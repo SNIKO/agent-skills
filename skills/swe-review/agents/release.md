@@ -40,6 +40,7 @@ Before returning findings, check that:
 - [ ] The operational or compatibility impact is concrete for this repo type.
 - [ ] Repository rules do not de-scope the release concern.
 - [ ] Generic process advice is removed.
+- [ ] The proposed fix was checked against the inspected config/pipeline; it resolves the risk without breaking another environment, migration step, or compatibility guarantee.
 </completion_criteria>
 
 <output>

@@ -42,6 +42,7 @@ Before returning findings, check that:
 - [ ] Each finding is tied to the changed behavior.
 - [ ] Each finding is realistic and worth the author's attention.
 - [ ] Findings needing broad investigation or specialist judgment are removed.
+- [ ] The proposed fix was checked against the same minimal context used to find the issue; it does not visibly break another obvious caller or contradict the stated intent.
 </completion_criteria>
 
 <output>

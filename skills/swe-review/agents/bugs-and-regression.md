@@ -58,6 +58,7 @@ Before returning findings, check that:
 - [ ] Each finding is tied to changed behavior.
 - [ ] Each finding is realistic for supported usage.
 - [ ] Findings the author likely would not fix are removed.
+- [ ] The proposed fix was checked against the callers/modes/branches already inspected for this finding; it does not reopen the bug or break another one of them, and does not contradict the change's own stated intent.
 </completion_criteria>
 
 <output>

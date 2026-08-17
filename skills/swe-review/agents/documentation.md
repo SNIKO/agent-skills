@@ -60,6 +60,7 @@ Before returning findings, check that:
 - [ ] Each finding is verified against the changed docs/code and repository documentation policy.
 - [ ] Each finding would mislead a real user/developer/agent or add clear maintenance cost.
 - [ ] Prose nits and wording preferences are removed.
+- [ ] The proposed fix was checked against the inspected code/docs; the corrected text matches current behavior and does not contradict another doc section.
 </completion_criteria>
 
 <output>

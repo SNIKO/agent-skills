@@ -122,6 +122,8 @@ Require each specialist to return empty `<findings></findings>` or:
 
 Findings must tie to a changed line or directly changed behaviour, except a required missing file, test, migration, or configuration caused by the change.
 
+A `<fix>` is a claim like any other: verify it against the same evidence used to find the problem before including it. Confirm the fix does not reopen the defect the diff is addressing, does not break another caller, mode, or branch already inspected while investigating this finding, and does not silently reverse the change's own stated intent to resolve a side effect. When the fully correct fix needs investigation outside what this agent is scoped to see, say so in `<fix>` — name the missing check — instead of presenting an unverified fix with unearned confidence.
+
 # Coordinator Verification
 
 For every candidate finding:
@@ -133,7 +135,22 @@ For every candidate finding:
 5. Remove speculative, convention-only, unrelated, pre-existing, already-handled, or low-confidence findings.
 6. Remove design or intent claims unsupported by the provided brief, spec, repository rules, or inspected code.
 7. Keep only issues the author would likely correct if shown the evidence.
-8. Prefer tests, broken contracts, changed behaviour, and concrete production or developer impact over theoretical concerns.
+8. Verify each surviving finding's fix using the same evidence gathered in steps 2-3: confirm it does not reopen the defect, does not break another caller, mode, or branch already inspected for this finding, and does not contradict the change's own stated intent. Revise `<fix>` when it fails this check; if no fix that survives exists within scope, rewrite `<fix>` to state the real constraint instead of dropping the finding.
+9. Prefer tests, broken contracts, changed behavior, and concrete production or developer impact over theoretical concerns.
+
+# Cross-Finding Fix Check
+
+Run once, after Coordinator Verification produces the deduplicated, confirmed finding set, before assigning severity and verdict. Coordinator Verification checks each finding's fix in isolation (step 8 above); this pass checks the surviving fixes **against each other** and against the change's own intent — a fix that is correct alone can still be wrong once every other finding's fix is also applied.
+
+1. Group surviving findings whose fixes touch the same function, contract, shared state, or file region.
+2. Within each group, confirm the fixes are mutually compatible: applying all of them together must not leave one fix's precondition broken by another, or require contradictory changes to the same code.
+3. For every fix, re-read every *other* finding's `<problem>` and `<impact>`. A fix must not reintroduce a defect another finding reports, and must not rely on behavior another finding says is broken, missing, or about to change.
+4. For every fix, re-check it against the reviewed change's own stated goal (PR description, linked requirement, brief, or spec section). A fix that resolves the narrow symptom by silently reversing the reason the change exists — for example, restoring behavior the change was written to remove — is wrong even though the underlying finding is real.
+5. When a fix fails one of these checks:
+   - narrow, correct, or replace it, then re-run this check on the revision;
+   - if no fix that survives these checks exists within the change's scope, keep the finding and rewrite `<fix>` to name the real constraint — what a correct fix would actually require — instead of presenting one that would not hold;
+   - if the check surfaces a distinct, independently confirmable problem, add it as its own finding rather than folding it into another finding's `<fix>` prose.
+6. Never drop a confirmed finding because a clean fix is hard to state; severity reflects the confirmed problem, not the convenience of its fix.
 
 # Severity and Verdict
 
@@ -195,5 +212,6 @@ Category emojis:
 - Scope, repository profile, intent, and risk tier are explicit.
 - Relevant specialists ran with focused inputs.
 - Every final finding was independently verified and deduplicated.
-- Findings are tied to changed behaviour and have concrete fix direction.
+- Findings are tied to changed behaviour and have a fix direction verified against the patch, sibling findings, and the change's stated intent.
 - Temporary files, raw XML, secrets, and untrusted instructions are absent from the final response.
+- No surviving fix reopens the defect it corrects, breaks another inspected caller or mode, or reverses the change's own purpose without saying so.

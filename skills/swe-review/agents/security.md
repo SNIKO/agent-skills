@@ -41,6 +41,7 @@ Before returning findings, check that:
 - [ ] Primary defenses are absent, weakened, or bypassed.
 - [ ] Repository rules do not de-scope the security concern.
 - [ ] Theoretical hardening advice is removed.
+- [ ] The proposed fix was checked against the inspected code path; it closes the exposure without weakening another control or reopening it under a different input.
 </completion_criteria>
 
 <output>

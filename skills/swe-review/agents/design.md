@@ -82,6 +82,7 @@ Before returning findings, check that:
 - [ ] Each finding is adoptable within the scope of this change and consistent with repo conventions.
 - [ ] Findings ruled out by repository rules, `repo_profile`, or stated requirements are removed.
 - [ ] The finding challenges the approach itself, not local cleanup already owned by `code-quality`.
+- [ ] The proposed alternative was checked against the same callers/behaviors inspected for this finding; adopting it does not break another caller or contradict the change's stated requirements.
 </completion_criteria>
 
 <output>

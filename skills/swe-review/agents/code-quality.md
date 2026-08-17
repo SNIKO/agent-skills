@@ -69,6 +69,7 @@ Before returning findings, check that:
 - [ ] Each finding is tied to changed code.
 - [ ] No finding is just personal style or preference.
 - [ ] Findings made acceptable by repository conventions or stated priorities are removed.
+- [ ] The proposed fix was checked against the code already inspected for this finding; it does not introduce a new bug, break another caller, or contradict the change's stated intent.
 </completion_criteria>
 
 <output>

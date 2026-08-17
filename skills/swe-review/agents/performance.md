@@ -40,6 +40,7 @@ Before returning findings, check that:
 - [ ] The cost or regression is concrete.
 - [ ] Repository rules do not de-scope performance for this repo/change.
 - [ ] Micro-optimizations and speculative tuning advice are removed.
+- [ ] The proposed fix was checked against the inspected code path; it removes the regression without introducing a new hot-path cost or resource leak.
 </completion_criteria>
 
 <output>

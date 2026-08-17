@@ -40,6 +40,7 @@ Before returning findings, check that:
 - [ ] Each finding maps to a stated or strongly implied requirement.
 - [ ] The implementation gap is verified in the patch or surrounding wiring.
 - [ ] Nice-to-have behavior and speculative acceptance criteria are removed.
+- [ ] The proposed fix was checked against other stated requirements and the code already inspected; satisfying it does not break another requirement or already-correct behavior.
 </completion_criteria>
 
 <output>
