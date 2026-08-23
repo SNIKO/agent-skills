@@ -44,7 +44,7 @@ Consider it ready for the next step when:
 - repository fit, complexity, risk, and main uncertainty are evidence-backed enough for the decision;
 - the delivery depth is proportional to risk and uncertainty;
 - assumptions that block the next step are explicit;
-- it fits on one screen.
+- it is proportional to the change — no padding, and not compressed past what the scope needs.
 
 Apply the boundary test: every statement must still be true if the codebase were rewritten in another language. Flag solution choices, mechanisms, and contracts that have leaked in — especially through Non-negotiables.
 

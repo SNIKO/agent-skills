@@ -2,11 +2,12 @@
 
 ## Problem and outcome
 
-<!-- One short paragraph. Who or what has which problem today, and what becomes observably different. Not the proposed solution. -->
+<!-- What is wrong or missing today, for whom, and what becomes observably different once this ships — not the proposed solution. Shape this to the change: a sentence or two for a single, simple cause; bullets when there are several distinct pains or several distinct observable outcomes worth telling apart. Do not stretch a simple change into a paragraph it doesn't need, and do not split a simple change into bullets it doesn't need. -->
 
 ## Acceptance criteria
 
-<!-- Normally 3–7, stable IDs because the spec and plan reference them. This is the only place required behaviour is stated. -->
+<!-- Stable IDs; the spec and plan reference them. This is the only place required behaviour is stated.
+Apply due diligence, not exhaustive coverage: list what a reviewer actually needs to sign off on — new or changed behaviour, edge cases with real product consequences, contracts another stage would otherwise miss. Do not list what already follows obviously from the outcome, restate the same behaviour from multiple angles, or pad the list to look thorough. A short list where every item decides something beats a long one that doesn't. -->
 
 - **AC-1:** Given ..., when ..., then ...
 - **AC-2:** ...
