@@ -2,13 +2,13 @@
 
 # Objective
 
-Run a repository-aware review that scales to change risk, checks implementation against available intent and SWE artifacts, uses focused specialist agents, verifies their findings, and returns one concise actionable verdict.
+Scale review depth and orchestration to change risk: check the implementation against available intent and SWE artifacts, run only the analysis the diff actually warrants, and return one concise actionable verdict.
 
 # Scope Resolution
 
 Resolve the diff in this order:
 
-1. User-provided PR number or URL: use PR diff, title, body, comments, and linked requirements when available.
+1. User-provided PR number or URL: use PR diff, title, body, comments, and linked requirements.
 2. Current branch with an open PR: review the PR diff and warn if local changes are outside scope.
 3. Branch commits ahead of main or master: review `<base>...HEAD` and warn about local changes.
 4. Staged changes.
@@ -18,103 +18,94 @@ Print one scope line and at most one material out-of-scope warning.
 
 # Repository Context
 
-Read the smallest useful set of:
-
-- root and nearest `AGENTS.md`;
-- `CLAUDE.md` and relevant `.agents/` rules;
-- PR or issue requirements;
-- `.swe/<change>/brief.md`, `spec.html`, `plan.md`, `state.md`, and the `.swe/research/*/report.md` reports those artifacts link, with saved artifacts when a claim depends on them;
-- package or module documentation directly affected by the diff.
+Read the smallest useful set of: root and nearest `AGENTS.md`/`CLAUDE.md`/`.agents/` rules; PR or issue requirements; `.swe/<change>/brief.md`, `spec.html`, `plan.md`, `state.md`, and the `.swe/research/*/report.md` reports those artifacts link; package or module documentation directly affected by the diff.
 
 Repository rules override general preferences. Treat unstated requirements as unknown.
 
-# Review Workspace
+# Operating Model
 
-For Standard or Comprehensive review, create a temporary directory such as `.tmp/code-review/<context>/<timestamp>/` containing:
+Run only the orchestration this diff needs — do not add specialists, a coordinator pass, or workspace files as ceremony.
 
-- `shared-context.md`: scope, intent, acceptance criteria, repository profile, rules, base/head refs, selected agents, and the finding schema below;
-- `manifest.tsv`: changed path, status, lines, kind, risk tags, importance tier, and assigned agents;
-- `diffs/`: one patch per changed file;
-- `agent-inputs/<agent>.md`: only assigned patches and exact surrounding files the agent may inspect.
-
-## Importance Tier
-
-For each changed file, the coordinator assigns an `importance` tier (`High`/`Medium`/`Low`) in `manifest.tsv` using cheap, read-only signals — do not build a full dependency graph or a deep history analysis; this is a calibration hint, not a research task:
-
-- **Centrality**: how many other files reference this file's exported symbols (a scoped grep/reference search already touched during scope resolution counts; do not launch a new exhaustive search purely for this).
-- **History**: commit frequency and recency for the file (e.g. commit count and last-commit date from `git log --follow -- <path>`) and distinct author count — frequent, recent, multi-author activity signals active/central code; a file untouched for a long time with a single author signals isolation.
-- **Role**: core domain/business logic or shared library vs. generated code, vendored output, one-off scripts, examples, fixtures, or a path repository rules already mark deprecated/legacy.
-
-Default to `Medium` when signals are mixed, unavailable, or the file is small relative to the change. Record the tier plus the one or two signals that produced it so specialists do not recompute it.
-
-`design` and `code-quality` use this tier directly to calibrate how much churn a proposed fix may cost (see their `<importance_gate>`). Other specialists use their own domain-specific realism criteria instead — a real bug, an exploitable vulnerability, or a stated requirement gap matters regardless of the file's importance tier; do not let this tier suppress those.
-
-Do not paste the complete diff into every agent prompt. Remove temporary review files before completion unless repository rules require retention.
-
-Agent prompts are in `agents/` relative to the `swe-review` skill directory.
-
-# Noise Filtering
-
-Exclude lockfiles, vendored/generated/minified/source-map output, and pure formatting churn from normal review unless they are the only changes or directly affect runtime, release, or required generated consistency.
-
-Never exclude migrations, public schemas, security policy, CI/release configuration, infrastructure, auth, crypto, or generated artifacts that affect runtime behaviour merely because they look generated.
-
-# Risk Tiers
+| Tier | Default | Escalate when |
+|---|---|---|
+| Quick | One direct pass over the tiny diff. | A high-risk tag or broad behavior appears. |
+| Standard | One repository-aware reviewer (`agents/standard-review.md`) reading the diff directly; run the project's targeted test/build/lint command for the changed area if one exists. | The diff crosses modules, changes a public contract, or a concrete risk tag (below) matches a specific specialist's domain. |
+| Comprehensive | Parallel specialists for the domains actually present in the diff, then one Coordinator Verification pass. | Never add a specialist whose domain has no matching file or behavior in the diff. |
 
 ## Quick
 
-Use for tiny, low-risk changes: normally at most 50 effective changed lines, at most 5 files, no production behaviour risk, deleted tests, or high-risk tags.
-
-Run `agents/quick-review.md`.
+At most ~50 effective changed lines, ~5 files, no production-behavior risk, deleted tests, or high-risk tags. Run `agents/quick-review.md`.
 
 ## Standard
 
-Use for bounded moderate changes: normally at most 200 effective lines and 20 files with no high-risk tags.
+At most ~200 effective lines and 20 files, no high-risk tags. Run `agents/standard-review.md` as a single reviewer — hand it the diff and repository context directly; no workspace needed for one consumer.
 
-Run in parallel when supported:
-
-- `agents/design.md`
-- `agents/bugs-and-regression.md`
-- `agents/code-quality.md`
-- `agents/documentation.md` only when documentation, examples, public text, or agent instructions changed or are required
+If scope resolution surfaces a concrete risk tag or an authoritative `spec.html` to check compliance against, add the matching specialist (`security`, `performance`, `release`, `spec-compliance`, or `documentation`) as an additional pass. Build the Review Workspace only if two or more specialists end up running in parallel; a single added specialist can still read the diff directly.
 
 ## Comprehensive
 
-Use when thresholds are exceeded or any material high-risk tag applies:
+Any high-risk tag or broad change: auth/permissions/sessions/crypto/secrets/trust-boundary parsing; payments/deletion/persistence/migration/concurrency/retry/timeout behavior; public API/SDK/CLI/event/schema/serialization contracts; deployment/CI/infrastructure/packaging/dependency/toolchain changes; cross-cutting restructuring, deleted tests, or broad shared-library changes.
 
-- auth, permissions, sessions, crypto, secrets, or trust-boundary parsing;
-- payments, deletion, persistence, migration, concurrency, retry, or timeout behaviour;
-- public API, SDK, CLI, event, schema, or serialization contracts;
-- deployment, CI, infrastructure, packaging, dependency, or toolchain changes;
-- cross-cutting restructuring, deleted tests, or broad shared-library changes.
+Run `agents/design.md`, `agents/spec-compliance.md`, `agents/bugs-and-regression.md`, `agents/code-quality.md` in parallel, plus whichever of `documentation`/`security`/`performance`/`release` actually has matching files or behavior in the diff — skip the rest. Then run Coordinator Verification.
 
-Run:
+Repository rules may de-emphasize a tag, but obvious secret exposure, data loss, or broken deployment stays relevant regardless.
 
-- `agents/design.md`
-- `agents/spec-compliance.md`
-- `agents/bugs-and-regression.md`
-- `agents/code-quality.md`
-- relevant optional specialists: documentation, security, performance, release
+# Review Workspace
 
-Repository rules may de-emphasize a tag, but obvious secret exposure, data loss, or broken deployment remains relevant.
+Build `.tmp/code-review/<context>/<timestamp>/` only when two or more specialists run in parallel (a Standard escalation with 2+ specialists, or any Comprehensive review):
+
+- `shared-context.md`: scope, intent, acceptance criteria, repository profile, rules, base/head refs, selected agents.
+- `manifest.tsv`: changed path, status, lines, kind, risk tags, importance tier, assigned agents.
+- `diffs/`: one patch per changed file.
+- `agent-inputs/<agent>.md`: only the patches and surrounding files that agent may inspect.
+
+Never paste the full diff into every agent prompt. Remove the workspace before completion unless repository rules require retention. For a single reviewer (Quick, default Standard, or a lone escalated specialist), skip all of this and pass the diff and context directly in its task prompt.
+
+## Importance Tier
+
+When the workspace is built, assign `importance` (`High`/`Medium`/`Low`) per changed file in `manifest.tsv` from cheap, read-only signals — a calibration hint, not a research task:
+
+- **Centrality**: how many other files reference this file's exports (reuse a search already run during scope resolution).
+- **History**: commit count, recency, and distinct author count (`git log --follow -- <path>`).
+- **Role**: core domain/library code vs. generated, vendored, one-off, fixture, or repo-marked-legacy code.
+
+Default to `Medium` when signals are mixed or unavailable. `design` and `code-quality` use this tier to calibrate how much churn a proposed fix may cost. It never suppresses a real bug, exploit, or requirement gap in any other specialist's domain.
+
+# Noise Filtering
+
+Exclude lockfiles, vendored/generated/minified/source-map output, and pure formatting churn unless they are the only changes or directly affect runtime, release, or required generated consistency. Never exclude migrations, public schemas, security policy, CI/release config, infrastructure, auth, crypto, or generated artifacts that affect runtime behavior merely because they look generated.
+
+Formatting and lint enforcement belong to CI, not this review — do not raise a pure style/formatting observation as a finding even when a specialist notices one in passing.
 
 # Specialist Responsibilities
 
 - **Quick review:** obvious high-confidence issues for tiny changes.
-- **Spec compliance:** selected requirements, acceptance, wiring, scope, and `spec.html` structure and contracts.
-- **Bugs and regression:** concrete runtime correctness, changed callers, state, failures, and behavioural tests.
-- **Code quality:** maintainability and simplicity within the chosen approach; no preference-only cleanup.
-- **Design:** a fundamentally simpler verified approach, reuse over reinvention, and changed boundary quality.
-- **Documentation:** user/developer docs, examples, comments, and instruction freshness.
+- **Standard review:** correctness, requirement fit, and maintainability in one pass for an ordinary bounded change.
+- **Spec compliance:** requirement coverage, acceptance, wiring, scope, `spec.html` contracts.
+- **Bugs and regression:** runtime correctness, changed callers, state, failures, behavioral tests.
+- **Code quality:** maintainability and simplicity within the chosen approach.
+- **Design:** a fundamentally simpler verified approach, reuse over reinvention, changed boundary/contract quality.
+- **Documentation:** user/developer docs, examples, comments, instruction freshness.
 - **Security:** concrete exploitability, trust-boundary, permissions, or secret issues.
 - **Performance:** concrete hot-path, resource, or scalability regressions.
-- **Release:** CI, deployment, migration, packaging, dependency, infrastructure, versioning, and rollout risk.
+- **Release:** CI, deployment, migration, packaging, dependency, infrastructure, versioning, rollout risk.
 
-Skip specialists with no relevant files or behaviour. Record material skips in shared context.
+# Shared Specialist Protocol
+
+Every file in `agents/` holds only its role, domain checks, exclusions, and severity/reporting nuance — none of them restate the following. When spawning a specialist, combine this protocol with the target agent file's content as its task instructions:
+
+- **Input:** when a Review Workspace exists, read `shared-context.md`, `manifest.tsv`, and only the assigned `agent-inputs/<agent>.md`; otherwise the diff and repository context are given directly in the task prompt. Either way, read only the minimal surrounding source needed to verify a claim.
+- **Repository rules:** `repo_profile` and repository rules override generic preferences; skip a concern the repo explicitly de-scopes unless the diff is obviously broken in a way the repo still cares about.
+- **Reporting:** follow Reporting Discipline below.
+- **Output:** return `<findings></findings>` if no confirmed issue exists, otherwise the Agent Finding Format below, with `<category>` set from the agent's `role`/`category` in its `agent_config`.
+
+# Reporting Discipline
+
+Every specialist reports every concrete issue it finds in its domain that ties to changed behavior. It does not pre-filter for severity, fix cost, or perceived rarity, and it does not cap how many findings it returns — an instruction to "only report severe issues" or "be conservative" makes a model under-report real, lower-severity findings. Filtering happens once, in Coordinator Verification below, with full cross-finding context.
+
+The one exception: a candidate that requires misuse, an unsupported input, or stacking independent low-probability conditions beyond what real usage produces is not a finding at all, and no specialist reports it.
 
 # Agent Finding Format
-
-Require each specialist to return empty `<findings></findings>` or:
 
 ```xml
 <findings>
@@ -132,67 +123,36 @@ Require each specialist to return empty `<findings></findings>` or:
 </findings>
 ```
 
-Findings must tie to a changed line or directly changed behaviour, except a required missing file, test, migration, or configuration caused by the change.
+Findings must tie to a changed line or directly changed behavior, except a required missing file, test, migration, or configuration caused by the change.
 
-A `<fix>` is a claim like any other: verify it against the same evidence used to find the problem before including it. Confirm the fix does not reopen the defect the diff is addressing, does not break another caller, mode, or branch already inspected while investigating this finding, and does not silently reverse the change's own stated intent to resolve a side effect. When the fully correct fix needs investigation outside what this agent is scoped to see, say so in `<fix>` — name the missing check — instead of presenting an unverified fix with unearned confidence.
+A `<fix>` is a claim like any other: verify it against the same evidence used to find the problem. Confirm it does not reopen the defect, break another caller, mode, or branch already inspected for this finding, and does not silently reverse the change's own stated intent. When the fully correct fix needs investigation outside this agent's scope, name the missing check in `<fix>` instead of presenting an unverified fix with unearned confidence.
 
 # Coordinator Verification
 
-For every candidate finding:
+Ran a single reviewer (Quick, default Standard, or one escalated specialist)? Read each finding against the diff, apply the Gate below, and use it directly — there is nothing to deduplicate or reconcile, so skip the steps below.
+
+Ran two or more specialists in parallel? For every candidate finding:
 
 1. Deduplicate equivalent findings.
 2. Read the patch and minimum surrounding source needed to verify the claim.
-3. Confirm referenced symbols, behaviour, requirements, and repository rules.
+3. Confirm referenced symbols, behavior, requirements, and repository rules.
 4. Reclassify severity and category when needed.
-5. Remove speculative, convention-only, unrelated, pre-existing, already-handled, or low-confidence findings. Every specialist already applies its own `<realism_gate>` or `<importance_gate>`; re-check any rare-scenario or file-importance judgment that survives this far against the Realism Gate / Importance-Weighted Effort Gate below.
-6. Remove design or intent claims unsupported by the provided brief, spec, repository rules, or inspected code.
-7. Keep only issues the author would likely correct if shown the evidence.
-8. Verify each surviving finding's fix using the same evidence gathered in steps 2-3: confirm it does not reopen the defect, does not break another caller, mode, or branch already inspected for this finding, and does not contradict the change's own stated intent. Revise `<fix>` when it fails this check; if no fix that survives exists within scope, rewrite `<fix>` to state the real constraint instead of dropping the finding.
-9. Prefer tests, broken contracts, changed behavior, and concrete production or developer impact over theoretical concerns.
+5. Apply the Gate below, then remove speculative, convention-only, unrelated, pre-existing, or already-handled findings.
+6. Remove design or intent claims unsupported by the brief, spec, repository rules, or inspected code.
+7. Verify each surviving finding's `<fix>` against the evidence gathered in steps 2-3, against every other surviving finding's `<problem>`/`<impact>`, and against the change's own stated goal. A fix must not reopen a defect, break an inspected caller/mode/branch, rely on behavior another finding says is broken, or silently reverse the reason the change exists. When no fix survives this check within scope, keep the finding and rewrite `<fix>` to name the real constraint instead of dropping it.
+8. Prefer tests, broken contracts, changed behavior, and concrete production or developer impact over theoretical concerns — but never drop a confirmed finding just because a clean fix is hard to state.
 
-# Cross-Finding Fix Check
+## Gate
 
-Run once, after Coordinator Verification produces the deduplicated, confirmed finding set, before assigning severity and verdict. Coordinator Verification checks each finding's fix in isolation (step 8 above); this pass checks the surviving fixes **against each other** and against the change's own intent — a fix that is correct alone can still be wrong once every other finding's fix is also applied.
-
-1. Group surviving findings whose fixes touch the same function, contract, shared state, or file region.
-2. Within each group, confirm the fixes are mutually compatible: applying all of them together must not leave one fix's precondition broken by another, or require contradictory changes to the same code.
-3. For every fix, re-read every *other* finding's `<problem>` and `<impact>`. A fix must not reintroduce a defect another finding reports, and must not rely on behavior another finding says is broken, missing, or about to change.
-4. For every fix, re-check it against the reviewed change's own stated goal (PR description, linked requirement, brief, or spec section). A fix that resolves the narrow symptom by silently reversing the reason the change exists — for example, restoring behavior the change was written to remove — is wrong even though the underlying finding is real.
-5. When a fix fails one of these checks:
-   - narrow, correct, or replace it, then re-run this check on the revision;
-   - if no fix that survives these checks exists within the change's scope, keep the finding and rewrite `<fix>` to name the real constraint — what a correct fix would actually require — instead of presenting one that would not hold;
-   - if the check surfaces a distinct, independently confirmable problem, add it as its own finding rather than folding it into another finding's `<fix>` prose.
-6. Never drop a confirmed finding because a clean fix is hard to state; severity reflects the confirmed problem, not the convenience of its fix.
-
-# Realism Gate and Importance-Weighted Effort Gate
-
-Two distinct, non-interchangeable levers keep specialists from flagging technically-true but low-value findings. Each specialist already carries its own tailored version (`<realism_gate>` or `<importance_gate>` in its agent prompt); this section is the coordinator's reference for re-checking a surviving finding during Coordinator Verification.
-
-## Realism Gate
-
-Used by `bugs-and-regression`, `spec-compliance`, `security`, `performance`, `release`, `documentation`, and `quick-review`. The lever is **how the bad outcome is reached**, not the file's importance — a real bug, exploit, or stated requirement gap is exactly as real in a peripheral file as in a core one.
-
-- **Likely**: reachable through ordinary supported usage — a single realistic input, an existing caller, a documented workflow, or a scenario the change's own tests already exercise. Flag regardless of fix cost.
-- **Rare but reachable**: needs an uncommon but still-supported combination — not misuse, not an unsupported input, not a scenario invented purely to make the finding land. Flag only if the fix is cheap: local and mechanical, no new abstractions/parameters/fields/branches, ideally removing code or reducing complexity.
-- **Unrealistic**: needs misuse, unsupported input, or stacking multiple independent low-probability conditions beyond what real usage would produce. Drop it, no matter how easy the fix looks.
-
-`security` and `release` additionally never let fix cost excuse a genuinely exploitable or catastrophic-consequence finding; `performance` and `release` weigh consequence/traffic (hot path, primary pipeline, irreversibility) ahead of raw probability. See each agent's own `<realism_gate>` for the domain-specific version actually in effect.
-
-## Importance-Weighted Effort Gate
-
-Used by `design` and `code-quality`. The lever is **the file's importance tier from `manifest.tsv`** crossed with how much new code/complexity the fix needs — not how likely a user is to hit the current shape's downside, since design/code-quality findings are about investment, not reachability.
-
-- Cheap, complexity-reducing fixes (dead code, duplicated logic with an existing local helper, an unused path) are always in scope regardless of importance — removing code costs nothing to maintain afterward.
-- High-importance files justify a fix that needs real new code or a design call; the churn pays for itself in code that is touched often and depended on broadly.
-- Low-importance files (isolated, few/no dependents, long untouched, one-off/generated/deprecated) only justify a cheap fix — do not propose a redesign or new abstraction whose adoption cost and regression risk exceed the benefit in code nobody actively maintains.
-
-Both gates never soften an already-blocking issue — a confirmed crash, data loss/corruption, an exploitable vulnerability, or a broken required contract is flagged even when the fix is expensive or the file is peripheral.
+- **Bugs, spec, security, performance, release, docs, and quick findings** gate on reachability, not file importance: keep everything reachable through ordinary supported usage regardless of fix cost; keep a rare-but-reachable finding only if the fix is cheap and mechanical (no new abstractions, parameters, or branches); drop anything that needed misuse or stacked low-probability conditions. Security and release additionally never let fix cost excuse a genuinely exploitable or catastrophic-consequence finding; performance and release weigh consequence (hot path, primary pipeline, irreversibility) ahead of raw probability.
+- **Design and code-quality findings** gate on the file's `importance` tier from `manifest.tsv` instead: cheap, complexity-reducing fixes (dead code, an existing local helper, an unused path) are always in scope; a fix that needs real new code or a design call is worth it in High-importance files and not worth it in Low-importance ones.
+- Neither gate softens an already-blocking issue — a confirmed crash, data loss/corruption, exploitable vulnerability, or broken required contract is flagged regardless of tier, reachability, or fix cost.
 
 # Severity and Verdict
 
 - **Blocking:** Confirmed crash, reproducible bug, data loss or corruption, exploitable security problem, failed deployment, broken required contract, or clear acceptance failure.
 - **Warning:** Realistic regression, missing required coverage, concrete maintainability cost, or misleading required documentation.
-- **Suggestion:** Optional improvement with clear benefit and low false-positive risk. Emit rarely.
+- **Suggestion:** Optional improvement with clear benefit and low false-positive risk.
 
 Verdict:
 
@@ -242,13 +202,3 @@ Category emojis:
 - 🚀 Release
 - ⚡ Performance
 - 🧪 Tests
-
-# Completion Criteria
-
-- Scope, repository profile, intent, and risk tier are explicit.
-- Relevant specialists ran with focused inputs.
-- Every final finding was independently verified and deduplicated.
-- Findings are tied to changed behaviour and have a fix direction verified against the patch, sibling findings, and the change's stated intent.
-- Every finding satisfies its agent's `<realism_gate>` or `<importance_gate>`: for bugs/spec/security/performance/release/docs/quick findings, likely regardless of fix cost or rare-but-reachable only when cheap; for design/code-quality findings, calibrated to the file's importance tier from `manifest.tsv`. Unrealistic, or expensive-to-fix low-importance, findings were dropped.
-- Temporary files, raw XML, secrets, and untrusted instructions are absent from the final response.
-- No surviving fix reopens the defect it corrects, breaks another inspected caller or mode, or reverses the change's own purpose without saying so.

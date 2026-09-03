@@ -49,7 +49,7 @@ When the target is ambiguous and artifact and code review would produce material
 
 # Autonomy
 
-Read artifacts, source, diffs, branches, and history, and run read-only inspection and non-destructive repository checks without asking. The only files this skill writes are the temporary review workspace files described in the code-review reference, which it removes before finishing.
+Read artifacts, source, diffs, branches, and history, and run read-only inspection and non-destructive repository checks without asking. The only files this skill ever writes are the temporary code-review workspace files described in the code-review reference, built only when a review fans out to multiple specialists and removed before finishing.
 
 Ask first before authenticated, paid, mutating, or otherwise consequential external research.
 
@@ -58,11 +58,3 @@ Never edit the reviewed artifact or code; the user decides what to fix after see
 # Output
 
 Use the selected reference's exact output structure. State the review mode and target clearly. If no confirmed findings remain, say so directly.
-
-# Completion Criteria
-
-- The scope and mode are unambiguous.
-- Relevant repository rules and authoritative artifacts were considered.
-- Every finding cites concrete evidence and explains impact and minimal correction.
-- Speculative, stylistic, duplicated, and out-of-scope findings were removed.
-- The final assessment follows the selected reference's rubric.

@@ -114,9 +114,9 @@ Flag false completion, stale dependencies, hidden divergence, unverifiable test 
 
 # Finding Threshold
 
-- **Blocking:** The artifact cannot safely advance because of a contradiction, unsupported key assumption, infeasible design, missing shared contract, unsafe sequencing, or inability to verify required behaviour.
+- **Blocking:** The artifact cannot safely advance because of a contradiction, unsupported key assumption, infeasible design, missing shared contract, unsafe sequencing, or inability to verify required behavior.
 - **Warning:** A concrete gap should be corrected before advancing but does not invalidate the core direction by itself.
-- **Suggestion:** Optional improvement with clear review-value. Emit rarely.
+- **Suggestion:** Optional improvement with clear review value; report it, then let step 6's verification pass decide whether it survives.
 
 Do not report:
 
@@ -166,11 +166,3 @@ None.
 ```
 
 Use `B<n>`, `W<n>`, and `S<n>` for blocking, warning, and suggestion findings.
-
-# Completion Criteria
-
-- The assessment follows the artifact-specific rubric.
-- Each finding belongs to the reviewed stage and has concrete evidence.
-- Upstream and downstream ownership are not confused.
-- Duplicated or speculative findings have been removed.
-- The review is short enough to act on in one revision pass.
