@@ -18,8 +18,7 @@
 
 <!-- Section ids from spec.html, so the implementer loads only what this slice needs. -->
 
-- `spec.html#<section-id>`
-- `brief.md` AC-...
+- `spec.html#<section-id>` — acceptance criteria `AC-...`
 
 **Expected areas:**
 

@@ -4,16 +4,16 @@
 
 <!-- One short paragraph. Who or what has which problem today, and what becomes observably different. Not the proposed solution. -->
 
-## Acceptance criteria
+## Scope
 
-<!-- Normally 3–7, stable IDs because the spec and plan reference them. This is the only place required behaviour is stated. -->
+<!-- What the change must cover, as short capability boundaries — not testable behaviour, not Given/When/Then, not a mechanism. List as many single-line items as the change genuinely touches; each names one capability, actor, or condition. Exact, testable acceptance criteria are written into spec.html per section once the design exists — do not anticipate them here. -->
 
-- **AC-1:** Given ..., when ..., then ...
-- **AC-2:** ...
+- ...
+- ...
 
 ## Out of scope
 
-<!-- Only exclusions a reasonable reader would otherwise assume are included. Do not list an in-scope section: the acceptance criteria are the scope. -->
+<!-- Only exclusions a reasonable reader would otherwise assume are included given Scope. Do not restate Scope negated. -->
 
 - ...
 
@@ -37,4 +37,4 @@
 
 <!-- Direct links to the reports this brief relied on, so downstream stages never scan the index. Omit when none. -->
 
-- [`../research/<subject>/report.md`](../research/<subject>/report.md) — <what it established, and which AC or feasibility claim depends on it>
+- [`../research/<subject>/report.md`](../research/<subject>/report.md) — <what it established, and which Scope item or feasibility claim depends on it>

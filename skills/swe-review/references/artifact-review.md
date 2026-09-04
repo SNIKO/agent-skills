@@ -39,16 +39,16 @@ Do not use conversational rationale as a substitute for written evidence. Do not
 Consider it ready for the next step when:
 
 - the problem and desired outcome are distinct from the proposed solution;
-- excluded behaviour is coherent and the acceptance criteria are the only statement of required behaviour;
-- acceptance criteria are observable and do not prescribe a solution;
+- excluded behaviour is coherent and `Scope` is the only statement of what the change must cover;
+- `Scope` items are capability boundaries, not exact testable behaviour, thresholds, or Given/When/Then — that precision belongs to `spec.html`;
 - repository fit, complexity, risk, and main uncertainty are evidence-backed enough for the decision;
 - the delivery depth is proportional to risk and uncertainty;
 - assumptions that block the next step are explicit;
-- it fits on one screen.
+- it is bullet-driven and skimmable — no long prose paragraphs outside `Problem and outcome`, and no fixed length excuses incoherent or entangled `Scope`.
 
 Apply the boundary test: every statement must still be true if the codebase were rewritten in another language. Flag solution choices, mechanisms, and contracts that have leaked in — especially through Non-negotiables.
 
-Flag as blocking when the brief could authorize the wrong product behaviour, relies on an unsupported feasibility claim, or cannot distinguish completion from partial success. Do not flag a missing in-scope list or a missing required-behaviour section; those are deliberately absent.
+Flag as blocking when the brief could authorize the wrong product behaviour, relies on an unsupported feasibility claim, cannot distinguish completion from partial success, or states `Scope` items so vague they don't bound anything. Do not flag a missing in-scope list beyond `Scope`, or a missing exact-behaviour section; those are deliberately absent.
 
 ## Research report
 
@@ -78,11 +78,11 @@ Consider it ready for the next step when:
 - the approach was challenged against a credible simpler alternative;
 - every section that claims exact-contract depth is complete and internally consistent: API, module, event, schema, migration, compatibility, configuration, and failure details are exact, and existing paths, symbols, commands, and conventions are verified;
 - private implementation remains flexible unless an invariant requires precision;
-- acceptance criteria and critical invariants map to deterministic verification in the sections that are contract-complete;
+- every section that claims exact-contract depth states its own acceptance criteria with stable ids, each traceable to a brief `Scope` item, and maps to deterministic verification;
 - sections do not contradict each other across depths;
 - section ids are stable, the table of contents matches the sections, and local links resolve.
 
-Flag circular or impossible dependencies, ownerless invariants, coupled responsibilities, missing failure transitions, invented repository details, mismatched names or types across seams, unsafe migration states, vague failure semantics, implementation-by-prose, and private methods or algorithms specified without a correctness, security, or contract reason.
+Flag circular or impossible dependencies, ownerless invariants, coupled responsibilities, missing failure transitions, invented repository details, mismatched names or types across seams, unsafe migration states, vague failure semantics, implementation-by-prose, private methods or algorithms specified without a correctness, security, or contract reason, and an exact-contract section with no stated acceptance criteria or with one that traces to no `Scope` item.
 
 Flag as blocking any place where a deeper section silently reverses a shallower one: that is a decision the human never made.
 

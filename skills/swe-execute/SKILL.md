@@ -11,7 +11,7 @@ disable-model-invocation: true
 Each stage runs in its own session: the user invokes one skill, reviews the result, clears the context, then invokes the next. Assume no memory of other stages beyond the files named below.
 
 - **This stage:** implement the remaining slices, one fresh sub-agent per slice, and verify each.
-- **Reads:** `spec.html` (the approved design and contracts, written by `swe-spec`), `brief.md` acceptance criteria (written by `swe-shape`), `plan.md` when one exists (slice ordering, written by `swe-plan`), and `state.md` (progress from earlier execution sessions).
+- **Reads:** `spec.html` (the approved design, contracts, and per-section acceptance criteria, written by `swe-spec`), `brief.md` scope (written by `swe-shape`), `plan.md` when one exists (slice ordering, written by `swe-plan`), and `state.md` (progress from earlier execution sessions).
 - **Writes:** `state.md`. Sub-agents write production code and tests.
 - **Next:** the user runs `swe-review` in a fresh session.
 
@@ -45,8 +45,7 @@ One sub-agent per slice, with a fresh context, dispatched sequentially. Never ru
 Implement one slice of an approved specification. Do not exceed it.
 
 - Change dir: `{CHANGE_DIR}`
-- Spec: `{SPEC_FILE}` — read sections <ids> only
-- Acceptance criteria: `brief.md` — <criteria ids>
+- Spec: `{SPEC_FILE}` — read sections <ids> only; acceptance criteria `<criteria ids>` stated inside them
 - Slice: <name and required observable outcome, from plan.md or the spec>
 - Research: <report paths, or none> — evidence only; it never overrides the spec
 - Repository guidance: <paths, e.g. AGENTS.md/CLAUDE.md, conventions, test layout>
@@ -84,7 +83,7 @@ Continue when the change affects only private implementation and preserves selec
 
 Halt the affected slice, and the run, when code inspection, research, or runtime evidence requires changing any:
 
-- acceptance criterion, scope, or product behaviour;
+- an acceptance criterion in `spec.html`, or the brief's `Scope`, or product behaviour;
 - component responsibility, ownership, dependency direction, or data flow;
 - public API, cross-module interface, event, DTO, schema, migration, configuration, security rule, or compatibility guarantee;
 - delivery dependency or operational safety assumption.

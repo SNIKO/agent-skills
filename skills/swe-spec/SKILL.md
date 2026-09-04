@@ -70,9 +70,18 @@ Determine the depth for the current request as follows:
 
 At every depth, regardless of section: do not specify private methods, internal helper functions, local variables, or algorithm internals unless a stated correctness, security, or contract requirement genuinely depends on them.
 
+# Acceptance Criteria
+
+`{BRIEF_FILE}`'s Scope states capability boundaries, not testable behaviour. This document is the pipeline's single home for exact, testable acceptance criteria — write them here, not in the brief.
+
+- A section earns its own acceptance criteria only once it reaches exact-contract depth for the capability in question; a shallower pass states what the section is for, not yet how to verify it.
+- State each criterion as an observable, deterministic condition — an input or action and its required output or effect — traceable to the Scope item it satisfies. Do not restate a Scope item as a criterion without adding the exactness a shallower pass didn't have.
+- Give each criterion a stable id scoped to its section (e.g. `AC-checkout-1`) so `plan.md` and `swe-execute` can cite it without loading the whole section. Keep ids stable across reshapes the same way section ids are.
+- A criterion the brief's Scope does not cover is scope creep, not detail — resolve it via `Brief Revision Rule`, not by writing it in anyway.
+
 # Document Mechanics
 
-- **Stable ids.** Each section keeps its `id` across passes; downstream artifacts and `plan.md` link to them. When a reshape genuinely renames a section, update every reference to it in the same pass.
+- **Stable ids.** Each section keeps its `id` across passes, and any acceptance-criteria id inside it stays stable too; downstream artifacts and `plan.md` link to both. When a reshape genuinely renames a section or a criterion, update every reference to it in the same pass.
 - **Well-formedness.** After every edit, verify the document parses: no unclosed or orphaned tags, no duplicated ids, no broken local links. In-place editing of nested markup is the main mechanical failure mode of this skill — check rather than assume.
 - **Split threshold.** A single file is the default. Once the document exceeds roughly 1500 lines or several areas have independently reached exact-contract depth, split by domain area into `spec-<area>.html` and reduce `{SPEC_FILE}` to the overview, the architecture view if one exists, and a linked index of each area file. The document stays logically one spec; only its storage changes.
 
@@ -137,9 +146,9 @@ This is the main risk of merging high-level and low-level design into one docume
 
 # Brief Revision Rule
 
-`{BRIEF_FILE}` owns why the change is worth making and how success is judged; every statement in it would still be true if the code were rewritten in another language. This document owns everything that depends on the implementation. Do not restate product justification here, and do not settle a product question here.
+`{BRIEF_FILE}` owns why the change is worth making and what it must cover (`Scope`); every statement in it would still be true if the code were rewritten in another language. This document owns everything that depends on the implementation, including the exact acceptance criteria `Scope` only bounds. Do not restate product justification here, and do not settle a product question here.
 
-If work on any section reveals that the brief itself is infeasible, contradictory, or missing a product decision:
+If work on any section reveals that the brief itself is infeasible, contradictory, or missing a capability that belongs in `Scope`:
 
 1. Stop work on the affected section.
 2. Explain the evidence and which part of the brief it contradicts.
@@ -159,7 +168,7 @@ Never modify source code, and never invoke another SWE pipeline stage.
 After writing or updating `{SPEC_FILE}`, report:
 
 - which section(s) were added, rewritten, merged, split, or reordered, and why;
-- the current depth reached per section, and which sections are exact-contract complete;
+- the current depth reached per section, which sections are exact-contract complete, and the acceptance-criteria ids stated in those sections;
 - any engineering concern raised or confirmed decision this pass challenged, and how the user resolved it;
 - research created or reused;
 - the artifact path, `{SPEC_FILE}`;
@@ -174,3 +183,4 @@ After writing or updating `{SPEC_FILE}`, report:
 - Any request that conflicted with `Design Principles`, the brief, or gathered evidence was raised once with reasoning before being written in, and the final content reflects the user's decision either way.
 - The document's length and section count are proportional to the scope of the underlying change: a single-artifact modification (one table, one store, one interface) is never expanded into a multi-subsystem redesign, extra pipeline stages, or a verification-strategy grid it does not need.
 - `Document Mechanics` holds: the document is well-formed and ids are stable; no section relies on a rendered table of contents to be found.
+- Every section claiming exact-contract depth states its own acceptance criteria with stable ids, each traceable to a `{BRIEF_FILE}` `Scope` item.

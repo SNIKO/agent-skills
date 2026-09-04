@@ -47,7 +47,7 @@ Use [report.template.md](report.template.md).
    - **Create** — no existing subject covers it. Start a new subject directory.
 
    Prefer extending. Two reports on the same subject is the failure mode that makes a corpus useless.
-3. **Locate context.** Read repository rules, plus any change artifact the caller supplies — typically `brief.md` (approved problem and acceptance criteria) or `spec.html` (the design and contracts) — when it changes what the question means. A standalone investigation has neither.
+3. **Locate context.** Read repository rules, plus any change artifact the caller supplies — typically `brief.md` (approved problem and scope) or `spec.html` (the design and contracts) — when it changes what the question means. A standalone investigation has neither.
 4. **Choose the method.** Use the smallest credible combination of repository analysis, authoritative documentation, live observation, or experiment.
 5. **Investigate broadly enough.** Follow references and behaviour across the repository or external system to the depth the question requires. Do not restrict an impact question to the first textual match.
 6. **Create reproducible artifacts.** When actual behaviour matters, write and run a minimal probe or experiment, save the script and relevant raw output, and record how it was executed.

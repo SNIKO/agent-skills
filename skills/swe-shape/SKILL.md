@@ -27,10 +27,11 @@ RESEARCH_DIR: `.swe/research/` — shared across all changes, indexed by `INDEX.
 
 # What Belongs in a Brief
 
-A brief answers **why, and how will we know it worked**. It never says how the change is built.
+A brief answers **why, and what it must cover**. It never says how the change is built, and it never commits to exact, testable behaviour — that belongs to `swe-spec`, once a design exists to be exact about.
 
 The working test: **every statement in the brief must still be true if the codebase were rewritten from scratch in a different language.** If a statement would change because the implementation changed, it belongs to the next stage.
 
+- "Users can reset a forgotten password via an emailed link" belongs to Scope. "Given a token under 5 minutes old, when reset is submitted, then it succeeds within 2s" is spec-level exactness — write that in `spec.html`, not here.
 - "p95 under 300ms" belongs. "Response cached in Redis with a 60s TTL" does not.
 - "Must not break the v1 API contract" belongs. "The v1 adapter maps `foo` to `bar`" does not.
 - "Must reuse the existing job queue" does not — that is a solution choice. If it is genuinely non-negotiable for an external reason, record the reason in Non-negotiables, not the mechanism.
@@ -41,7 +42,7 @@ The working test: **every statement in the brief must still be true if the codeb
 2. **Restate the problem.** Separate the user's underlying problem and desired outcome from their suggested solution.
 3. **Challenge the idea.** Test assumptions about users, current behaviour, value, scope, edge cases, and existing capabilities. Look for a smaller coherent outcome, and for reasons the change should be narrowed, investigated, or rejected.
 4. **Check feasibility.** Identify repository seams, conflicts, prerequisites, external dependencies, migration or compatibility concerns, and major unknowns. Resolve bounded factual unknowns through `Research delegation`, then continue shaping from the evidence.
-5. **Interview selectively.** Ask the smallest set of questions that can change scope, acceptance criteria, feasibility, or risk. Ask dependent questions one at a time. Offer 2–4 concrete options with a recommendation when meaningful.
+5. **Interview selectively.** Ask the smallest set of questions that can change scope, feasibility, or risk. Ask dependent questions one at a time. Offer 2–4 concrete options with a recommendation when meaningful.
 6. **Assess.** Choose a recommendation, rate complexity and risk, and name the main uncertainty. Do not invent calendar estimates.
 7. **Write the brief,** then stop. The human decides whether to revise, investigate, or continue.
 
@@ -84,9 +85,9 @@ Never modify source code, and never invoke another SWE pipeline stage — recomm
 # Constraints
 
 - Do not design: no components, APIs, DTOs, schemas, interfaces, file structure, or chosen mechanisms.
-- Do not turn every user statement into a requirement.
-- Acceptance criteria are the single home for required behaviour; do not restate the same outcome as a requirement, an example, and a success criterion.
-- **The brief fits on one screen — roughly 60 lines, normally 3–7 acceptance criteria.** If it does not fit, the change is too large: narrow it or split it.
+- Do not turn every user statement into a scope item.
+- Scope is the single home for what the change must cover; do not restate the same capability as a requirement, an example, and a scope item.
+- **Format for skimming, not length.** Use short bullet points everywhere except the one short paragraph in `Problem and outcome`; no long prose. There is no fixed line limit — a change with a genuinely large `Scope` may need more lines — but every bullet stays a single short phrase, not a paragraph. Do not write measurable thresholds, Given/When/Then, or exact test conditions in `Scope`; a genuine hard constraint (SLA, compliance rule, external deadline) goes in Non-negotiables instead. If `Scope` reads like more than one coherent outcome stitched together, narrow or split the change — length alone is not the signal, incoherence is.
 - Record unresolved decisions only for `Blocked` or `Stop`. Otherwise resolve them in the interview or drop them as non-blocking follow-up.
 
 # Output
@@ -101,5 +102,5 @@ Write `BRIEF_FILE`, then report:
 # Completion Criteria
 
 - The recommendation is supported by evidence proportionate to its risk.
-- Problem, outcome, acceptance criteria, exclusions, and feasibility are clear enough for that recommendation.
-- Every statement passes the rewritten-from-scratch test and respects the one-screen limit.
+- Problem, outcome, scope, exclusions, and feasibility are clear enough for that recommendation.
+- Every statement passes the rewritten-from-scratch test; the brief is bullet-driven and skimmable in under a minute, not a wall of prose.

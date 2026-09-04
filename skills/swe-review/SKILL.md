@@ -11,7 +11,7 @@ disable-model-invocation: true
 Each stage runs in its own session — that separation is what makes this review independent. Assume no memory of the session that produced the target.
 
 - **This stage:** review one artifact or one code change with fresh context.
-- **Reads:** the review target, its upstream artifacts, and the repository. Artifacts are `brief.md` (problem and acceptance, from `swe-shape`), `spec.html` (design and contracts, from `swe-spec`), `plan.md` (slice ordering, from `swe-plan`), `state.md` (execution progress, from `swe-execute`), and research reports (from `swe-research`).
+- **Reads:** the review target, its upstream artifacts, and the repository. Artifacts are `brief.md` (problem and scope, from `swe-shape`), `spec.html` (design, contracts, and acceptance criteria, from `swe-spec`), `plan.md` (slice ordering, from `swe-plan`), `state.md` (execution progress, from `swe-execute`), and research reports (from `swe-research`).
 - **Writes:** nothing. Findings are returned in chat.
 - **Next:** the user decides whether to revise, return upstream, or proceed.
 
