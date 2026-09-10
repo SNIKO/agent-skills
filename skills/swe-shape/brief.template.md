@@ -2,7 +2,7 @@
 
 ## Problem and outcome
 
-<!-- One short paragraph. Who or what has which problem today, and what becomes observably different. Not the proposed solution. -->
+<!-- What is wrong or missing today, for whom, and what becomes observably different once this ships — not the proposed solution. Shape this to the change: a sentence or two for a single, simple cause; bullets when there are several distinct pains or several distinct observable outcomes worth telling apart. Do not stretch a simple change into a paragraph it doesn't need, and do not split a simple change into bullets it doesn't need. -->
 
 ## Scope
 

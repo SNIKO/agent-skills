@@ -45,6 +45,7 @@ Consider it ready for the next step when:
 - the delivery depth is proportional to risk and uncertainty;
 - assumptions that block the next step are explicit;
 - it is bullet-driven and skimmable — no long prose paragraphs outside `Problem and outcome`, and no fixed length excuses incoherent or entangled `Scope`.
+- it is proportional to the change — no padding, and not compressed past what the scope needs.
 
 Apply the boundary test: every statement must still be true if the codebase were rewritten in another language. Flag solution choices, mechanisms, and contracts that have leaked in — especially through Non-negotiables.
 
