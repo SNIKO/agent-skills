@@ -54,3 +54,44 @@ This agent proposes better solutions; it does not block merges for correctness o
 - **No finding:** The current approach is reasonable.
 - Report every alternative that clears the objective comparison; Coordinator Verification decides what surfaces.
 </severity_guidance>
+
+<output_format>
+Return each finding in the Agent Finding Format envelope. Use one of the formats below, with exactly its section headers, in its order. The examples show structure and writing style only — never copy their content.
+
+Write every section this way:
+- Each `<item>` is one or two complete sentences about one step or fact, and says why it happens ("because…", "so…"). Never a fragment, never a paragraph.
+- The first section names each actor once — "Line 1", "creditor A", "the $200 tariff" — with its values. Later sections reuse those names exactly.
+- The section that explains what the change does lists its steps in the order the code runs and ends at the wrong result.
+- Wrap the exact phrase a link proves in `<evidence href="…">`, inline in the sentence, pointing at the exact lines.
+- The section that states the consequence gives the concrete, user-visible result, with numbers when there are any.
+- `<fix>` names the function or file and the exact condition or change, in one to three sentences.
+
+**Deviation** — free headers with fixed roles; 3–5 sections, in this order:
+- `role="expected"` — exactly one, first: the existing helper, dependency capability, or standard pattern the change should have used. It carries an `<evidence>` link to its source.
+- `role="actual"` — one or more: what the change does instead, and why that differs.
+- `role="context"` — optional: a fact needed to judge it, such as who uses it or how far it spreads.
+- `role="impact"` — exactly one, last, with the header `Why it matters`: the concrete cost of leaving it.
+- `header` (except impact): a 2–6 word noun phrase or question naming this finding's subject ("What already exists", "What this adds", "Who calls it"). Never a role name ("Expected", "Actual"), never a sentence, no bold or trailing colon.
+
+```xml
+<finding>
+  <severity>warning</severity>
+  <category>design</category>
+  <confidence>high</confidence>
+  <file>src/rates/retry-policy.ts</file>
+  <line>1-180</line>
+  <title>New retry policy duplicates the shared HTTP client's retries</title>
+  <section role="expected" header="What already exists">
+    <item><evidence href="src/http/client.ts#L10-L35">`httpClient`</evidence> applies the repository retry policy to every outbound call, including 503 retries with backoff.</item>
+  </section>
+  <section role="actual" header="What this adds">
+    <item>A new 180-line `RetryPolicy` class with its own backoff registry.</item>
+    <item>Its only caller, `rates/fetch.ts`, still sends requests through `httpClient`, so each failed call is retried by both layers.</item>
+  </section>
+  <section role="impact" header="Why it matters">
+    <item>The two mechanisms have different limits, so retries multiply, and every policy change must now be made in two places.</item>
+  </section>
+  <fix>Call the rates endpoint through `httpClient` alone and delete `RetryPolicy`.</fix>
+</finding>
+```
+</output_format>

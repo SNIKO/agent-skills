@@ -35,3 +35,43 @@ goal: Find only exploitable or concretely dangerous security issues introduced b
 - **Warning:** Realistic weakness with a plausible exploit path or sensitive-data risk.
 - **Suggestion:** Minor hardening issue with concrete value and low false-positive risk.
 </severity_guidance>
+
+<output_format>
+Return each finding in the Agent Finding Format envelope. Use one of the formats below, with exactly its section headers, in its order. The examples show structure and writing style only — never copy their content.
+
+Write every section this way:
+- Each `<item>` is one or two complete sentences about one step or fact, and says why it happens ("because…", "so…"). Never a fragment, never a paragraph.
+- The first section names each actor once — "Line 1", "creditor A", "the $200 tariff" — with its values. Later sections reuse those names exactly.
+- The section that explains what the change does lists its steps in the order the code runs and ends at the wrong result.
+- Wrap the exact phrase a link proves in `<evidence href="…">`, inline in the sentence, pointing at the exact lines.
+- The section that states the consequence gives the concrete, user-visible result, with numbers when there are any.
+- `<fix>` names the function or file and the exact condition or change, in one to three sentences.
+
+**Exploit** — an attacker at the component's real exposure level can trigger it.
+Sections, in order: `Attacker and input` · `Attack path` · `What they get` · `Preconditions`
+
+```xml
+<finding>
+  <severity>blocking</severity>
+  <category>security</category>
+  <confidence>high</confidence>
+  <file>src/files/download.ts</file>
+  <line>12-19</line>
+  <title>File download endpoint allows path traversal</title>
+  <section header="Attacker and input">
+    <item>Any signed-in user can call `GET /files?path=../../.env`.</item>
+  </section>
+  <section header="Attack path">
+    <item>The handler <evidence href="src/files/download.ts#L12-L19">joins `path` to the upload root without normalising it</evidence>, so `../` segments climb out of the upload folder.</item>
+    <item>`fs.readFile` then reads whatever file the resolved path points at and returns it.</item>
+  </section>
+  <section header="What they get">
+    <item>Any file the service account can read, including `.env`, which holds the database credentials.</item>
+  </section>
+  <section header="Preconditions">
+    <item>Only a valid session, which anyone can get because accounts are self-registered.</item>
+  </section>
+  <fix>Resolve the path with `path.resolve` and reject the request unless the result stays inside the upload root.</fix>
+</finding>
+```
+</output_format>

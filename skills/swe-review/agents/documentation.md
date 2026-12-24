@@ -37,3 +37,46 @@ goal: Ensure documentation and agent instructions stay accurate, minimal, action
 - **Warning:** Important missing or stale update likely to confuse maintainers or users.
 - **Suggestion:** Small documentation cleanup with concrete value.
 </materiality>
+
+<output_format>
+Return each finding in the Agent Finding Format envelope. Use one of the formats below, with exactly its section headers, in its order. The examples show structure and writing style only — never copy their content.
+
+Write every section this way:
+- Each `<item>` is one or two complete sentences about one step or fact, and says why it happens ("because…", "so…"). Never a fragment, never a paragraph.
+- The first section names each actor once — "Line 1", "creditor A", "the $200 tariff" — with its values. Later sections reuse those names exactly.
+- The section that explains what the change does lists its steps in the order the code runs and ends at the wrong result.
+- Wrap the exact phrase a link proves in `<evidence href="…">`, inline in the sentence, pointing at the exact lines.
+- The section that states the consequence gives the concrete, user-visible result, with numbers when there are any.
+- `<fix>` names the function or file and the exact condition or change, in one to three sentences.
+
+**Deviation** — free headers with fixed roles; 3–5 sections, in this order:
+- `role="expected"` — exactly one, first: what is actually true — the changed code, command, or config the docs must match. It carries an `<evidence>` link to its source.
+- `role="actual"` — one or more: what the change does instead, and why that differs.
+- `role="context"` — optional: a fact needed to judge it, such as who uses it or how far it spreads.
+- `role="impact"` — exactly one, last, with the header `Why it matters`: the concrete cost of leaving it.
+- `header` (except impact): a 2–6 word noun phrase or question naming this finding's subject ("What the CLI accepts", "What the README says", "Who follows it"). Never a role name ("Expected", "Actual"), never a sentence, no bold or trailing colon.
+
+```xml
+<finding>
+  <severity>blocking</severity>
+  <category>docs</category>
+  <confidence>high</confidence>
+  <file>README.md</file>
+  <line>41</line>
+  <title>Quick start uses the removed `--dry-run` option</title>
+  <section role="expected" header="What the CLI accepts">
+    <item><evidence href="src/cli/deploy.ts#L30">`deploy --plan`</evidence> previews changes, and this change removed `--dry-run`.</item>
+  </section>
+  <section role="actual" header="What the README says">
+    <item>Quick start step 3 <evidence href="README.md#L41">still runs `deploy --dry-run`</evidence>.</item>
+  </section>
+  <section role="context" header="Who follows it">
+    <item>New users and agents that copy the Quick start commands verbatim.</item>
+  </section>
+  <section role="impact" header="Why it matters">
+    <item>The command fails with "unknown option", so first-run setup stops at step 3.</item>
+  </section>
+  <fix>Replace `--dry-run` with `--plan` in Quick start step 3.</fix>
+</finding>
+```
+</output_format>

@@ -139,7 +139,7 @@ Every file in `agents/` holds only its role, domain checks, exclusions, and seve
 - **Input:** when a Review Workspace exists, read `shared-context.md`, `manifest.tsv`, and only the assigned `agent-inputs/<agent>.md`; otherwise the diff and repository context are given directly in the task prompt. Either way, read only the minimal surrounding source needed to verify a claim.
 - **Repository rules:** `repo_profile` and repository rules override generic preferences; skip a concern the repo explicitly de-scopes unless the diff is obviously broken in a way the repo still cares about.
 - **Reporting:** follow Reporting Discipline below.
-- **Output:** return `<findings></findings>` if no confirmed issue exists, otherwise the Agent Finding Format below, with `<category>` set from the agent's `role`/`category` in its `agent_config`.
+- **Output:** return `<findings></findings>` if no confirmed issue exists, otherwise the Agent Finding Format below, with `<category>` set from the agent's `role`/`category` in its `agent_config` and the body sections exactly as the agent's `<output_format>` defines them.
 
 # Reporting Discipline
 
@@ -148,6 +148,8 @@ Every specialist reports every concrete issue it finds in its domain that ties t
 The one exception: a candidate that requires misuse, an unsupported input, or stacking independent low-probability conditions beyond what real usage produces is not a finding at all, and no specialist reports it.
 
 # Agent Finding Format
+
+Every agent file defines its own body sections — which formats it uses, their headers and order, and an example of each — in its `<output_format>` block. This section defines only the envelope and the rules every section follows.
 
 ```xml
 <findings>
@@ -158,12 +160,24 @@ The one exception: a candidate that requires misuse, an unsupported input, or st
     <file>repository-relative path</file>
     <line>changed line or range</line>
     <title>short specific title</title>
-    <problem>verified issue in this change</problem>
-    <impact>concrete consequence</impact>
+    <section header="…"><item>…</item></section>
+    <!-- more sections, exactly as the agent's <output_format> defines them -->
     <fix>minimal correction direction</fix>
   </finding>
 </findings>
 ```
+
+## Section content
+
+- **Exact format.** Use one of your `<output_format>` formats as given: its headers, in its order, with no added, merged, or renamed sections. Where a format allows free headers, follow its header rules.
+- **Items only.** A `<section>` contains only `<item>` children — never bare text or a lead paragraph. A section with a single fact still wraps it in one `<item>`.
+- **One step per item, in full sentences.** An item is one or two complete sentences about one step or fact, and it says why that step happens ("because…", "so…"). Never a fragment or a bare value, never a paragraph covering several steps.
+- **Named actors.** The first section names each actor once — "Line 1", "creditor A", "the $200 tariff" — and states its values. Later sections reuse exactly those names and never re-describe the actors.
+- **Execution order.** The section that explains what the change does ("With this change", "Attack path", "What breaks", or the Deviation `actual` sections) lists steps in the order the code runs and ends at the wrong result.
+- **Evidence on the claim.** Wrap the exact phrase a link proves in `<evidence href="…">…</evidence>`, inline in the sentence; links go to the exact lines. Never collect links at the end of an item or section.
+- **Concrete.** Write values — amounts, counts, identifiers, inputs — rather than abstractions. The consequence section ("Why it matters", "What they get", "What breaks") states the user-visible result, with numbers when there are any. No Markdown bold anywhere in the XML.
+- **"Previously" is verified.** Use a format with a "Previously" section only after confirming that behavior on the base ref; otherwise use the format with "Expected". If the old behavior held only under a condition (row order, a setting), say so in the item.
+- **Specific fix.** `<fix>` names the function or file and the exact condition or change, in one to three sentences, including what happens to anything the fix leaves unused.
 
 Findings must tie to a changed line or directly changed behavior, except a required missing file, test, migration, or configuration caused by the change.
 
@@ -171,17 +185,17 @@ A `<fix>` is a claim like any other: verify it against the same evidence used to
 
 # Coordinator Verification
 
-Ran a single reviewer (Quick, default Standard, or one escalated specialist)? Read each finding against the diff, apply the Gate below, and use it directly — there is nothing to deduplicate or reconcile, so skip the steps below.
+Ran a single reviewer (Quick, default Standard, or one escalated specialist)? Read each finding against the diff, check its format as in step 4 below, apply the Gate below, and use it directly — there is nothing to deduplicate or reconcile, so skip the steps below.
 
 Ran two or more specialists in parallel? For every candidate finding:
 
 1. Deduplicate equivalent findings.
 2. Read the patch and minimum surrounding source needed to verify the claim.
 3. Confirm referenced symbols, behavior, requirements, and repository rules.
-4. Reclassify severity and category when needed.
+4. Reclassify severity and category when needed. Check the format: a finding whose sections do not match its agent's `<output_format>` is rewritten to match, never rendered as-is; a "Previously" section that does not hold on the base ref is rewritten into the agent's format with "Expected"; fragments, actors renamed between sections, out-of-order steps, and trailing link lists are rewritten to the Section content rules. Drop "Other triggers" items that do not verify.
 5. Apply the Gate below, then remove speculative, convention-only, unrelated, pre-existing, or already-handled findings.
 6. Remove design or intent claims unsupported by the brief, spec, repository rules, or inspected code.
-7. Verify each surviving finding's `<fix>` against the evidence gathered in steps 2-3, against every other surviving finding's `<problem>`/`<impact>`, and against the change's own stated goal. A fix must not reopen a defect, break an inspected caller/mode/branch, rely on behavior another finding says is broken, or silently reverse the reason the change exists. When no fix survives this check within scope, keep the finding and rewrite `<fix>` to name the real constraint instead of dropping it.
+7. Verify each surviving finding's `<fix>` against the evidence gathered in steps 2-3, against every other surviving finding's sections, and against the change's own stated goal. A fix must not reopen a defect, break an inspected caller/mode/branch, rely on behavior another finding says is broken, or silently reverse the reason the change exists. When no fix survives this check within scope, keep the finding and rewrite `<fix>` to name the real constraint instead of dropping it.
 8. Prefer tests, broken contracts, changed behavior, and concrete production or developer impact over theoretical concerns — but never drop a confirmed finding just because a clean fix is hard to state.
 
 ## Gate
@@ -232,11 +246,57 @@ Verdict:
 **{severity_emoji} {ID} · {category_emoji} {Category} · {Title}**
 `{file}:{line-range}` · **Confidence:** {High|Medium} · **Ledger:** {F<n> — new | carried from run <timestamp>}
 
-{Why this is a real problem in the changed behavior. Include concrete impact.}
+{Body: one bullet per `<section>`, rendered by the Finding Rendering rules below.}
 
-**Fix:** {minimal actionable fix direction.}
+**Fix:** {the finding's `<fix>`.}
 
 ---
+```
+
+## Finding Rendering
+
+Render each finding's body mechanically from its XML. Do not rewrite, merge, reorder, or add sections, and do not invent headers — the agent's format already fixed the structure.
+
+- Each `<section>` becomes one bullet holding only its header: `- **{header}:**` — the colon goes inside the bold; never a dash or other separator.
+- Each `<item>` becomes a nested bullet under its section, one item per bullet, never joined into a sentence or paragraph.
+- Exception: a section with exactly one item renders inline after the header: `- **Impact:** {item}`.
+- Each `<evidence href="…">phrase</evidence>` becomes `[phrase](href)` in place, inside the sentence.
+- Item text is copied as written — full sentences stay full sentences.
+- `**Fix:**` is always the separate closing paragraph, never a bullet.
+
+Example:
+
+```xml
+<section header="Scenario">
+  <item>The cart total is $40.</item>
+  <item>Coupon A takes $30 off and coupon B takes $20 off, and both apply to the same order.</item>
+</section>
+<section header="Previously">
+  <item>Each coupon was clamped to the remaining total, so the order total stopped at $0.</item>
+</section>
+<section header="With this change">
+  <item>`applyCoupons` now <evidence href="src/orders/discount.ts#L42-L58">subtracts each coupon from the original total</evidence> instead of the running total.</item>
+  <item>Coupon B therefore takes $20 off when only $10 is left, and nothing clamps the result.</item>
+</section>
+<section header="Why it matters">
+  <item>The order total becomes −$10, so checkout issues a $10 refund on a $40 order.</item>
+</section>
+<fix>In `applyCoupons`, subtract each coupon from the running total and clamp it with `Math.min(coupon, remaining)`, so the total never drops below $0.</fix>
+```
+
+renders as:
+
+```markdown
+- **Scenario:**
+  - The cart total is $40.
+  - Coupon A takes $30 off and coupon B takes $20 off, and both apply to the same order.
+- **Previously:** Each coupon was clamped to the remaining total, so the order total stopped at $0.
+- **With this change:**
+  - `applyCoupons` now [subtracts each coupon from the original total](src/orders/discount.ts#L42-L58) instead of the running total.
+  - Coupon B therefore takes $20 off when only $10 is left, and nothing clamps the result.
+- **Why it matters:** The order total becomes −$10, so checkout issues a $10 refund on a $40 order.
+
+**Fix:** In `applyCoupons`, subtract each coupon from the running total and clamp it with `Math.min(coupon, remaining)`, so the total never drops below $0.
 ```
 
 ID and severity emoji rules:

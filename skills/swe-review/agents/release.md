@@ -34,3 +34,41 @@ goal: Review CI, deployment, dependency, migration, packaging, and public contra
 - **Warning:** Realistic release, packaging, migration, or compatibility issue that should be fixed before or soon after merge.
 - **Suggestion:** Concrete non-blocking release/process improvement.
 </severity_guidance>
+
+<output_format>
+Return each finding in the Agent Finding Format envelope. Use one of the formats below, with exactly its section headers, in its order. The examples show structure and writing style only — never copy their content.
+
+Write every section this way:
+- Each `<item>` is one or two complete sentences about one step or fact, and says why it happens ("because…", "so…"). Never a fragment, never a paragraph.
+- The first section names each actor once — "Line 1", "creditor A", "the $200 tariff" — with its values. Later sections reuse those names exactly.
+- The section that explains what the change does lists its steps in the order the code runs and ends at the wrong result.
+- Wrap the exact phrase a link proves in `<evidence href="…">`, inline in the sentence, pointing at the exact lines.
+- The section that states the consequence gives the concrete, user-visible result, with numbers when there are any.
+- `<fix>` names the function or file and the exact condition or change, in one to three sentences.
+
+**Rollout hazard** — a deploy, migration, CI, dependency, or packaging change can fail or do damage.
+Sections, in order: `Rollout state` · `What breaks` · `Recovery cost`
+
+```xml
+<finding>
+  <severity>blocking</severity>
+  <category>release</category>
+  <confidence>high</confidence>
+  <file>migrations/0042_drop_legacy_status.sql</file>
+  <line>1-3</line>
+  <title>Column dropped while old pods still read it</title>
+  <section header="Rollout state">
+    <item>This release’s migration drops the `orders.legacy_status` column.</item>
+    <item>The rolling deploy keeps old pods serving traffic until the rollout finishes.</item>
+  </section>
+  <section header="What breaks">
+    <item>Old pods still <evidence href="src/orders/repo.ts#L18">select `legacy_status`</evidence>, so their order queries fail as soon as the migration runs.</item>
+    <item>Every order read routed to an old pod returns a 500 until the rollout completes.</item>
+  </section>
+  <section header="Recovery cost">
+    <item>The column’s data is deleted, so rolling back needs a database restore from backup.</item>
+  </section>
+  <fix>Stop reading the column in this release and drop it in the next one.</fix>
+</finding>
+```
+</output_format>

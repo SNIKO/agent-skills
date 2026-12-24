@@ -37,3 +37,73 @@ goal: Review performance-sensitive changes for concrete runtime regressions, sca
 - **Warning:** Realistic performance/resource regression under normal production-scale usage.
 - **Suggestion:** Concrete non-blocking improvement with measurable value.
 </severity_guidance>
+
+<output_format>
+Return each finding in the Agent Finding Format envelope. Use one of the formats below, with exactly its section headers, in its order. The examples show structure and writing style only — never copy their content.
+
+Write every section this way:
+- Each `<item>` is one or two complete sentences about one step or fact, and says why it happens ("because…", "so…"). Never a fragment, never a paragraph.
+- The first section names each actor once — "Line 1", "creditor A", "the $200 tariff" — with its values. Later sections reuse those names exactly.
+- The section that explains what the change does lists its steps in the order the code runs and ends at the wrong result.
+- Wrap the exact phrase a link proves in `<evidence href="…">`, inline in the sentence, pointing at the exact lines.
+- The section that states the consequence gives the concrete, user-visible result, with numbers when there are any.
+- `<fix>` names the function or file and the exact condition or change, in one to three sentences.
+
+**Performance regression** — the change makes a path more expensive than on the base ref; verify "Previously" there.
+Sections, in order: `Workload` · `Previously` · `With this change` · `Why it matters`
+
+```xml
+<finding>
+  <severity>warning</severity>
+  <category>performance</category>
+  <confidence>high</confidence>
+  <file>src/orders/list.resolver.ts</file>
+  <line>22-35</line>
+  <title>Order list issues one customer query per order</title>
+  <section header="Workload">
+    <item>The order list endpoint returns 200 orders per page.</item>
+    <item>Every signed-in user loads it on login.</item>
+  </section>
+  <section header="Previously">
+    <item>One query joined customers to orders, so a page cost a single database round trip.</item>
+  </section>
+  <section header="With this change">
+    <item>The new `customerName` resolver <evidence href="src/orders/list.resolver.ts#L22-L35">loads each order’s customer separately</evidence>.</item>
+    <item>A 200-order page therefore runs 201 queries: one for the orders and one per customer.</item>
+  </section>
+  <section header="Why it matters">
+    <item>Database load per request grows with page size, so the login spike multiplies query volume by about 200.</item>
+  </section>
+  <fix>Load customers through the existing `customerLoader`, which batches them into one query per page.</fix>
+</finding>
+```
+
+**Performance defect** — new code is more expensive than it needs to be, with no verified "before".
+Sections, in order: `Workload` · `Expected cost` · `With this change` · `Why it matters`
+
+```xml
+<finding>
+  <severity>warning</severity>
+  <category>performance</category>
+  <confidence>high</confidence>
+  <file>src/sync/products.ts</file>
+  <line>40-52</line>
+  <title>Nightly sync loads the whole product table into memory</title>
+  <section header="Workload">
+    <item>The nightly sync reads the full `products` table.</item>
+    <item>The table grows with every new catalogue.</item>
+  </section>
+  <section header="Expected cost">
+    <item>Rows are streamed in batches, so memory stays flat as the table grows.</item>
+  </section>
+  <section header="With this change">
+    <item>`syncProducts` calls <evidence href="src/sync/products.ts#L40-L52">`loadAll()`, which reads every row into one array</evidence>.</item>
+    <item>Memory use therefore grows in step with the table.</item>
+  </section>
+  <section header="Why it matters">
+    <item>Once the table outgrows the worker’s memory limit, the sync is OOM-killed and products stop updating overnight.</item>
+  </section>
+  <fix>In `syncProducts`, iterate with the existing `streamRows` cursor in batches of 1,000 rows.</fix>
+</finding>
+```
+</output_format>
