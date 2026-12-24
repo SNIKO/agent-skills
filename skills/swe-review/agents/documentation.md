@@ -39,7 +39,7 @@ goal: Ensure documentation and agent instructions stay accurate, minimal, action
 </materiality>
 
 <output_format>
-Return each finding in the Agent Finding Format envelope. Use one of the formats below, with exactly its section headers, in its order. The examples show structure and writing style only — never copy their content.
+Return every `<finding>` inside one `<findings>` element, or `<findings></findings>` when there are none. Use one of the formats below, with exactly its section headers, in its order. The examples show structure and writing style only — never copy their content.
 
 Write every section this way:
 - Each `<item>` is one or two complete sentences about one step or fact, and says why it happens ("because…", "so…"). Never a fragment, never a paragraph.
