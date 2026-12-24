@@ -6,13 +6,18 @@ disable-model-invocation: true
 
 # Pipeline
 
-`swe-shape` → `swe-spec` → [`swe-plan`] → [`swe-worktree`] → `swe-execute` → `swe-review`, with `swe-research` available at any point.
+Two scales share the same skills:
+
+- **Change** — one coherent outcome: `swe-shape` → `swe-spec` → [`legacy-plan`] → [`swe-worktree`] → `swe-execute` → `swe-review`.
+- **Project** — several outcomes that only work as one architecture: `swe-shape` → `swe-spec` → `swe-decompose`, then each work item runs `swe-spec` → [`legacy-plan`] → [`swe-worktree`] → `swe-execute` → `swe-review` inside the project directory.
+
+`swe-research` is available at any point.
 
 Each stage runs in its own session — that separation is what makes this review independent. Assume no memory of the session that produced the target.
 
 - **This stage:** review one artifact or one code change with fresh context.
-- **Reads:** the review target, its upstream artifacts, and the repository. Artifacts are `brief.md` (problem and scope, from `swe-shape`), `spec.html` (design, contracts, and acceptance criteria, from `swe-spec`), `plan.md` (slice ordering, from `swe-plan`), `state.md` (execution progress, from `swe-execute`), and research reports (from `swe-research`).
-- **Writes:** nothing. Findings are returned in chat.
+- **Reads:** the review target, its upstream artifacts, and the repository. Artifacts are `brief.md` (problem and scope, from `swe-shape`), `spec.html` (design and component contracts, from `swe-spec`), `roadmap.md` (work items and their lifted contracts, from `swe-decompose`), `plan.md` (slice ordering, from `legacy-plan`), `state.md` (execution progress, from `swe-execute`), research reports (from `swe-research`), and, for code review, any prior review record for the same work under `.swe/code-review/`.
+- **Writes:** nothing for artifact review. Code review persists its workspace, findings ledger, and every run's output under `.swe/code-review/`, described in the code-review reference — this is the one durable state this skill keeps.
 - **Next:** the user decides whether to revise, return upstream, or proceed.
 
 # Purpose
@@ -23,10 +28,18 @@ Provide an independent, concise review of either an SWE artifact or changed code
 
 Choose exactly one mode from the user's target:
 
-- **Artifact review:** `brief.md`, `spec.html`, `plan.md`, `state.md`, or a research `report.md`.
+- **Artifact review:** `brief.md`, `spec.html`, `roadmap.md`, `plan.md`, `state.md`, or a research `report.md`.
 - **Code review:** pull request, branch, commit range, staged changes, unstaged changes, or an implementation checked against SWE artifacts.
 
 When the target is ambiguous and artifact and code review would produce materially different scopes, ask one clarifying question. Otherwise infer the mode from the path or request.
+
+# Project Scope
+
+When the target sits inside a project directory, the review boundary is the item, never the whole project:
+
+- **A work item's `spec.html`** is judged only against its own authoritative upstream, scoped in the artifact-review reference. A decision the parent already made is not this item's defect; a parent contract this item restates, contradicts, or silently widens is.
+- **A project's `spec.html`** is reviewed at project depth: cross-item contracts must be exact, item-internal detail must not be. Detail past the seam is a real finding — it pre-empts an item's own design.
+- **Code** is reviewed against the component contract(s) of every item it touches, at whatever boundary the user presents — a change, one item, or several items they combined into one branch themselves. There is no delivery-group boundary to match against.
 
 # Workflow
 
@@ -49,7 +62,7 @@ When the target is ambiguous and artifact and code review would produce material
 
 # Autonomy
 
-Read artifacts, source, diffs, branches, and history, and run read-only inspection and non-destructive repository checks without asking. The only files this skill ever writes are the temporary code-review workspace files described in the code-review reference, built only when a review fans out to multiple specialists and removed before finishing.
+Read artifacts, source, diffs, branches, and history, and run read-only inspection and non-destructive repository checks without asking. Artifact review writes nothing. Code review writes and retains files only under `.swe/code-review/`, exactly as described in the code-review reference — never elsewhere, and never delete or overwrite a prior run's directory.
 
 Ask first before authenticated, paid, mutating, or otherwise consequential external research.
 

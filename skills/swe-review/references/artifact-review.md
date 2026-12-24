@@ -13,7 +13,7 @@ Review exactly one primary artifact. Read only:
 - repository guidance and source needed to verify material claims;
 - existing structure or contracts directly affected by the proposal.
 
-For `spec.html`, use its table of contents to scope the review to the sections in question when the user names an area; otherwise review the whole document.
+For `spec.html`, use its table of contents to scope the review to the sections in question when the user names an area; otherwise review the whole document. For a work item's `spec.html`, the item's `roadmap.md` entry and the parent sections it names as binding are its authoritative upstream; read those, not the whole project architecture.
 
 Do not use conversational rationale as a substitute for written evidence. Do not review downstream artifacts unless the user explicitly requests consistency review across them.
 
@@ -79,11 +79,11 @@ Consider it ready for the next step when:
 - the approach was challenged against a credible simpler alternative;
 - every section that claims exact-contract depth is complete and internally consistent: API, module, event, schema, migration, compatibility, configuration, and failure details are exact, and existing paths, symbols, commands, and conventions are verified;
 - private implementation remains flexible unless an invariant requires precision;
-- every section that claims exact-contract depth states its own acceptance criteria with stable ids, each traceable to a brief `Scope` item, and maps to deterministic verification;
+- every section that claims exact-contract depth states its component's contract as `Input`/`Responsibility`/`Output`, each `Responsibility` traceable to a brief `Scope` item, and `Input`/`Output` shapes are exact enough for deterministic verification;
 - sections do not contradict each other across depths;
-- section ids are stable, the table of contents matches the sections, and local links resolve.
+- sections have meaningful headings, references name those headings clearly, and links resolve.
 
-Flag circular or impossible dependencies, ownerless invariants, coupled responsibilities, missing failure transitions, invented repository details, mismatched names or types across seams, unsafe migration states, vague failure semantics, implementation-by-prose, private methods or algorithms specified without a correctness, security, or contract reason, and an exact-contract section with no stated acceptance criteria or with one that traces to no `Scope` item.
+Flag circular or impossible dependencies, ownerless invariants, coupled responsibilities, missing failure transitions, invented repository details, mismatched names or types across seams, unsafe migration states, vague failure semantics, implementation-by-prose, private methods or algorithms specified without a correctness, security, or contract reason, and an exact-contract section with no stated component contract or with one whose `Responsibility` traces to no `Scope` item.
 
 Flag as blocking any place where a deeper section silently reverses a shallower one: that is a decision the human never made.
 
@@ -95,11 +95,25 @@ Consider it executable when:
 - slices deliver complete behaviour or independently useful risk reduction;
 - dependencies are explicit and intermediate states remain valid;
 - early slices reduce important uncertainty or deliver thin end-to-end value;
-- each slice references authoritative `spec.html` section ids and has deterministic verification;
+- each slice references the authoritative `spec.html` sections and the component contract(s) it implements, with deterministic verification;
 - contracts and coding instructions are not duplicated from the spec;
 - the plan is small enough to execute and review.
 
 Flag horizontal placeholder layers, unsafe sequencing, future-dependent incomplete tasks, duplicated low-level design, and plans that should be omitted or split.
+
+## Roadmap
+
+Consider it executable when:
+
+- the project spec was ready to decompose: every contract crossing an item boundary is exact, and item-internal detail is not;
+- items are cut along outcomes rather than technical layers, and each is specifiable on its own from the section it cites;
+- each item's contract — `Input`, `Responsibility`, `Output` — matches the project spec section it was lifted from, unchanged;
+- item-to-item dependencies are real: a named `Input` matches another item's declared `Output`, not a shared file;
+- the roadmap contains no design beyond the lifted contract: no schemas, interfaces, or elaboration the spec section does not already state;
+- statuses match what is actually on disk;
+- no item assigns itself a branch, worktree, or delivery group — that is the user's call, later, through `swe-worktree`.
+
+Flag items that only add stubs or horizontal layers, items cut around a contract the spec has not settled, a contract that drifted from the spec section it cites, renumbered or re-slugged existing items, and any branch, worktree, or delivery-group assignment recorded in the roadmap.
 
 ## Execution state
 
@@ -138,7 +152,7 @@ Do not report:
 ```markdown
 ## Artifact Review — `<path>`
 
-**Type:** Brief | Research report | Spec | Delivery plan | Execution state
+**Type:** Brief | Research report | Spec | Roadmap | Delivery plan | Execution state
 **Assessment:** Ready | Revise | Return upstream
 
 ### Summary

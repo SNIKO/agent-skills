@@ -16,15 +16,31 @@ Resolve the diff in this order:
 
 Print one scope line and at most one material out-of-scope warning.
 
+# Review Record
+
+Every code review — regardless of tier — belongs to a persistent **record**: `.swe/code-review/<canonical-id>/`. Resolve `<canonical-id>` in this order, using whatever the current scope actually has:
+
+1. **Ticket number** — an issue/ticket id named in the PR title, PR body, branch name, or a commit trailer (`Closes #123`, `Refs #456`, `PROJ-1234`).
+2. **PR number** — from the PR resolved in Scope Resolution.
+3. **Branch name** — sanitized to `[a-z0-9-]`.
+4. **Slug** — a short kebab-case slug from the change's title or description, only when none of the above exist (e.g. reviewing unstaged changes with no branch or PR yet).
+
+## Find the record before creating one
+
+Search existing `.swe/code-review/*/identity.md` for one that already names an identifier the current scope has. A record started from a branch name before a PR existed is still the right record.
+
+- **Match found:** reuse that record directory as-is. Add any newly-seen identifier to its `identity.md`.
+- **No match:** create `.swe/code-review/<canonical-id>/` and write `identity.md` listing every identifier known now, one per line (`ticket:`, `pr:`, `branch:`, `slug:` — whichever apply; a record may accumulate multiple `branch:` lines across renames).
+
 # Repository Context
 
-Read the smallest useful set of: root and nearest `AGENTS.md`/`CLAUDE.md`/`.agents/` rules; PR or issue requirements; `.swe/<change>/brief.md`, `spec.html`, `plan.md`, `state.md`, and the `.swe/research/*/report.md` reports those artifacts link; package or module documentation directly affected by the diff.
+Read the smallest useful set of: root and nearest `AGENTS.md`/`CLAUDE.md`/`.agents/` rules; PR or issue requirements; `.swe/<change>/brief.md`, `spec.html`, `plan.md`, `state.md`, and the `.swe/research/*/report.md` reports those artifacts link; package or module documentation directly affected by the diff; and, when the record found above already has prior runs, its most recent run's `review.md` and the record's `findings.md` ledger.
 
 Repository rules override general preferences. Treat unstated requirements as unknown.
 
 # Operating Model
 
-Run only the orchestration this diff needs — do not add specialists, a coordinator pass, or workspace files as ceremony.
+Run only the orchestration this diff needs — do not add specialists or a coordinator pass as ceremony. Every tier still writes its run into the record resolved above; only the multi-file workspace below (`manifest.tsv`, `diffs/`, `agent-inputs/`) is conditional.
 
 | Tier | Default | Escalate when |
 |---|---|---|
@@ -38,9 +54,9 @@ At most ~50 effective changed lines, ~5 files, no production-behavior risk, dele
 
 ## Standard
 
-At most ~200 effective lines and 20 files, no high-risk tags. Run `agents/standard-review.md` as a single reviewer — hand it the diff and repository context directly; no workspace needed for one consumer.
+At most ~200 effective lines and 20 files, no high-risk tags. Run `agents/standard-review.md` as a single reviewer — hand it the diff and repository context directly; no multi-file workspace needed for one consumer.
 
-If scope resolution surfaces a concrete risk tag or an authoritative `spec.html` to check compliance against, add the matching specialist (`security`, `performance`, `release`, `spec-compliance`, or `documentation`) as an additional pass. Build the Review Workspace only if two or more specialists end up running in parallel; a single added specialist can still read the diff directly.
+If scope resolution surfaces a concrete risk tag or an authoritative `spec.html` to check compliance against, add the matching specialist (`security`, `performance`, `release`, `spec-compliance`, or `documentation`) as an additional pass. Build the multi-file workspace (below) only if two or more specialists end up running in parallel; a single added specialist can still read the diff directly.
 
 ## Comprehensive
 
@@ -52,24 +68,50 @@ Repository rules may de-emphasize a tag, but obvious secret exposure, data loss,
 
 # Review Workspace
 
-Build `.tmp/code-review/<context>/<timestamp>/` only when two or more specialists run in parallel (a Standard escalation with 2+ specialists, or any Comprehensive review):
+Each run writes into `.swe/code-review/<canonical-id>/<timestamp>/` (`<timestamp>` = `YYYYMMDDTHHMMSSZ`, UTC), a new subdirectory of the record resolved above:
 
-- `shared-context.md`: scope, intent, acceptance criteria, repository profile, rules, base/head refs, selected agents.
+- `review.md`: this run's full output, exactly as delivered in Output Format below.
+- `shared-context.md`: scope, intent, component contracts, repository profile, rules, base/head refs, selected agents, and — for an incremental run — the prior run and ledger entries it reconciles against.
+
+Built only when two or more specialists run in parallel (a Standard escalation with 2+ specialists, or any Comprehensive review):
+
 - `manifest.tsv`: changed path, status, lines, kind, risk tags, importance tier, assigned agents.
 - `diffs/`: one patch per changed file.
 - `agent-inputs/<agent>.md`: only the patches and surrounding files that agent may inspect.
 
-Never paste the full diff into every agent prompt. Remove the workspace before completion unless repository rules require retention. For a single reviewer (Quick, default Standard, or a lone escalated specialist), skip all of this and pass the diff and context directly in its task prompt.
+Never paste the full diff into every agent prompt. For a single reviewer (Quick, default Standard, or a lone escalated specialist), skip the multi-file workspace and pass the diff and context directly in its task prompt — but still write `review.md` and `shared-context.md`.
+
+At the record root (not inside any one run), `findings.md` is the cross-run ledger — one row per finding ever raised: `id | opened_run | last_run | status | severity | category | file:line | title`. Every run reads it before starting and rewrites it before finishing; see Continuity Across Runs.
+
+**Retention:** never delete, overwrite, or clean up a prior run's directory, `review.md`, or ledger history. `identity.md` and `findings.md` are the only files ever rewritten in place, and only to append or update status — never to erase a prior entry.
+
+**Delegation:** build this workspace — resolving the id, fetching the diff and PR/issue metadata, searching for a matching record, assembling `shared-context.md` and `manifest.tsv` — with a read-only scout-tier sub-agent; it is retrieval, not judgment. Run every specialist, the Quick/Standard reviewer, and Coordinator Verification with the full current model — never downgrade actual review analysis to a lighter-weight agent.
 
 ## Importance Tier
 
-When the workspace is built, assign `importance` (`High`/`Medium`/`Low`) per changed file in `manifest.tsv` from cheap, read-only signals — a calibration hint, not a research task:
+When the multi-file workspace is built, assign `importance` (`High`/`Medium`/`Low`) per changed file in `manifest.tsv` from cheap, read-only signals — a calibration hint, not a research task:
 
 - **Centrality**: how many other files reference this file's exports (reuse a search already run during scope resolution).
 - **History**: commit count, recency, and distinct author count (`git log --follow -- <path>`).
 - **Role**: core domain/library code vs. generated, vendored, one-off, fixture, or repo-marked-legacy code.
 
 Default to `Medium` when signals are mixed or unavailable. `design` and `code-quality` use this tier to calibrate how much churn a proposed fix may cost. It never suppresses a real bug, exploit, or requirement gap in any other specialist's domain.
+
+# Continuity Across Runs
+
+If `findings.md` already has entries when this run starts, this review is incremental, not a fresh look:
+
+1. **Read the latest prior run.** Its `review.md` (verdict, findings, reviewed head ref) and the full `findings.md` ledger.
+2. **Isolate what's new.** Diff the prior run's reviewed head ref against the current head ref. Treat that delta as the primary review surface, and apply the normal Operating Model tiering to it — new commits on an already-reviewed PR are usually Quick or Standard even when the original review was Comprehensive.
+3. **Re-check every open or regressed ledger entry** against the current code, not just the new delta:
+   - **Fixed** — the described problem no longer reproduces; verify this against the current code, don't take a commit message's word for it.
+   - **Still open** — unchanged, or the fix attempt is incomplete or incorrect.
+   - **Regressed** — was marked fixed in an earlier run, is broken again now.
+   - **Superseded** — the surrounding code changed enough that the original finding no longer applies to anything real.
+4. **Review the new delta fully** under the applicable tier, including how it interacts with unresolved ledger entries — a new commit can fix, worsen, or moot an old finding.
+5. **Update the ledger and write this run.** Append a row (or update status) in `findings.md` for every ledger entry re-checked and every new finding, using a stable id that never changes across runs (`F<n>`, next unused number in the record). Then write this run's `review.md`, including the Since Last Review section in Output Format.
+
+A record with no prior entries in `findings.md` skips straight to normal scope resolution and tiering.
 
 # Noise Filtering
 
@@ -81,7 +123,7 @@ Formatting and lint enforcement belong to CI, not this review — do not raise a
 
 - **Quick review:** obvious high-confidence issues for tiny changes.
 - **Standard review:** correctness, requirement fit, and maintainability in one pass for an ordinary bounded change.
-- **Spec compliance:** requirement coverage, acceptance, wiring, scope, `spec.html` contracts.
+- **Spec compliance:** requirement coverage, contract compliance, wiring, scope, `spec.html` contracts.
 - **Bugs and regression:** runtime correctness, changed callers, state, failures, behavioral tests.
 - **Code quality:** maintainability and simplicity within the chosen approach.
 - **Design:** a fundamentally simpler verified approach, reuse over reinvention, changed boundary/contract quality.
@@ -150,7 +192,7 @@ Ran two or more specialists in parallel? For every candidate finding:
 
 # Severity and Verdict
 
-- **Blocking:** Confirmed crash, reproducible bug, data loss or corruption, exploitable security problem, failed deployment, broken required contract, or clear acceptance failure.
+- **Blocking:** Confirmed crash, reproducible bug, data loss or corruption, exploitable security problem, failed deployment, broken required contract, or clear component-contract violation.
 - **Warning:** Realistic regression, missing required coverage, concrete maintainability cost, or misleading required documentation.
 - **Suggestion:** Optional improvement with clear benefit and low false-positive risk.
 
@@ -161,15 +203,25 @@ Verdict:
 - **Request changes:** Any blocking issue, multiple warnings forming a risk pattern, or confirmed production, security, data, contract, or release risk.
 
 # Output Format
+
 ```markdown
 ## 🤖 Code Review — {PR title or changes scope description}
 
 **Verdict:** ✅ Approve | 🟡 Approve with suggestions | 🔴 Request changes  
 **Tier:** {Quick|Standard|Comprehensive}  
-**Agents:** {comma-separated agents run}
+**Agents:** {comma-separated agents run}  
+**Record:** `.swe/code-review/<canonical-id>/` · run {n}{, incremental over run <prior-timestamp> | — first run}
 
 ### Summary
 {2–3 sentences: scope, tier used, and overall verdict. Mention skipped material agents only if helpful.}
+
+### Since Last Review
+{Omit this whole section on a record's first run.}
+
+- **Fixed:** {ledger ids and one-line titles, or "None".}
+- **Still open:** {ledger ids and one-line titles, or "None".}
+- **Regressed:** {ledger ids and one-line titles, or "None".}
+- **New this run:** {count.}
 
 ### Findings
 
@@ -178,7 +230,7 @@ Verdict:
 {Otherwise list all findings in severity order: blocking first, then warnings, then suggestions. Do not group under severity headings.}
 
 **{severity_emoji} {ID} · {category_emoji} {Category} · {Title}**
-`{file}:{line-range}` · **Confidence:** {High|Medium}
+`{file}:{line-range}` · **Confidence:** {High|Medium} · **Ledger:** {F<n> — new | carried from run <timestamp>}
 
 {Why this is a real problem in the changed behavior. Include concrete impact.}
 
@@ -191,6 +243,8 @@ ID and severity emoji rules:
 - Blocking: `🔴 B{n}`
 - Warning: `🟡 W{n}`
 - Suggestion: `🔵 S{n}`
+
+Display ids (`B{n}`/`W{n}`/`S{n}`) restart at 1 each run for readability; the ledger id (`F{n}`) in `findings.md` stays stable across runs — a finding's display id may change between runs, but its ledger id never does.
 
 Category emojis:
 - 🐛 Bug

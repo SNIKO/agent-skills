@@ -5,10 +5,10 @@ goal: Verify that the change correctly and completely implements the stated requ
 </agent_config>
 
 <checks>
-Use only stated or strongly implied acceptance criteria — PR description, linked criteria, or `spec.html`. Never invent requirements; they may de-scope compatibility, docs, security, performance, or release concerns.
+Use only the stated component contracts — PR description, linked contract, or `spec.html`'s `Input`/`Responsibility`/`Output` for the touched component(s). Never invent requirements; they may de-scope compatibility, docs, security, performance, or release concerns.
 
 Check that:
-- Every stated criterion is addressed.
+- Every declared `Input` is handled and every declared `Output` is produced.
 - The implementation solves the actual user-visible goal, not just its appearance.
 - Routes, handlers, exports, registrations, configuration, migrations, docs, and tests are wired per existing patterns.
 - No files, commands, permissions, or caller updates required for the feature are missing.
@@ -35,6 +35,6 @@ Check that:
 
 <severity_guidance>
 - **Blocking:** Clear requirement failure or missing integration that prevents the change from working.
-- **Warning:** Important incomplete requirement or realistic acceptance-case failure.
+- **Warning:** Important incomplete requirement or realistic contract-case failure.
 - **Suggestion:** Minor gap with concrete user/developer impact.
 </severity_guidance>
